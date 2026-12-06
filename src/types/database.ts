@@ -2247,6 +2247,7 @@ export type Database = {
           widget_config: Json
         }[]
       }
+      order_pending_pay_url: { Args: { p_token_hash: string }; Returns: string }
       order_status_by_token: {
         Args: { p_token_hash: string }
         Returns: {

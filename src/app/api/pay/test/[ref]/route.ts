@@ -1,29 +1,10 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { serverEnv } from "@/lib/env";
 import { MOCK_CARDS, type MockOutcome } from "@/lib/payments";
-import { hmacSha256Hex } from "@/lib/security";
+import { deliverMockWebhook } from "@/lib/payments/mock-webhook";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
-type MockWebhook = {
-  provider_ref: string;
-  status: "success" | "failure";
-  amount_minor: number;
-  reason?: string;
-  sent_at: string;
-};
-
-async function sendWebhook(origin: string, payload: MockWebhook) {
-  const secret = serverEnv().MOCK_PAYMENT_WEBHOOK_SECRET;
-  if (!secret) throw new Error("Не задано MOCK_PAYMENT_WEBHOOK_SECRET");
-  const body = JSON.stringify(payload);
-  const res = await fetch(`${origin}/api/webhooks/payment/mock`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-teplopys-signature": hmacSha256Hex(secret, body) },
-    body,
-    cache: "no-store",
-  });
-  return res.ok;
-}
+const DELIVERY_FAILED = { result: "failure", message: "Банк не зміг підтвердити оплату. Спробуйте ще раз." } as const;
 
 /** Вбудований тестовий еквайринг: «банк» вирішує за номером картки і надсилає підписаний вебхук. */
 export async function POST(request: NextRequest, ctx: RouteContext<"/api/pay/test/[ref]">) {
@@ -48,40 +29,41 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/pay/tes
     return NextResponse.json({ result: "three_ds_required" });
   }
 
-  const origin = request.nextUrl.origin;
   const base = { provider_ref: ref, amount_minor: payment.amount_minor, sent_at: new Date().toISOString() };
+  const succeed = async () => (await deliverMockWebhook({ ...base, status: "success" }))
+    ? NextResponse.json({ result: "success" })
+    : NextResponse.json(DELIVERY_FAILED);
+  const decline = async (reason: string, message: string) => {
+    await deliverMockWebhook({ ...base, status: "failure", reason });
+    return NextResponse.json({ result: "failure", message });
+  };
 
   switch (outcome) {
     case "success":
-      await sendWebhook(origin, { ...base, status: "success" });
-      return NextResponse.json({ result: "success" });
+      return succeed();
 
     case "three_ds":
-      if (body.code !== "123") {
-        await sendWebhook(origin, { ...base, status: "failure", reason: "Невірний код 3-D Secure" });
-        return NextResponse.json({ result: "failure", message: "Невірний код підтвердження" });
-      }
-      await sendWebhook(origin, { ...base, status: "success" });
-      return NextResponse.json({ result: "success" });
+      return body.code === "123" ? succeed() : decline("Невірний код 3-D Secure", "Невірний код підтвердження");
 
-    case "double_webhook":
-      await sendWebhook(origin, { ...base, status: "success" });
-      await sendWebhook(origin, { ...base, status: "success" });
-      return NextResponse.json({ result: "success", message: "Вебхук надіслано двічі - замовлення оплачено один раз" });
+    case "double_webhook": {
+      const first = await deliverMockWebhook({ ...base, status: "success" });
+      const second = await deliverMockWebhook({ ...base, status: "success" });
+      return first && second
+        ? NextResponse.json({ result: "success", message: "Вебхук надіслано двічі - замовлення оплачено один раз" })
+        : NextResponse.json(DELIVERY_FAILED);
+    }
 
     case "delayed":
       after(async () => {
         await new Promise((r) => setTimeout(r, 8000));
-        await sendWebhook(origin, { ...base, status: "success", sent_at: new Date().toISOString() });
+        await deliverMockWebhook({ ...base, status: "success", sent_at: new Date().toISOString() });
       });
       return NextResponse.json({ result: "pending", message: "Банк підтвердить оплату за кілька секунд" });
 
     case "insufficient_funds":
-      await sendWebhook(origin, { ...base, status: "failure", reason: "Недостатньо коштів" });
-      return NextResponse.json({ result: "failure", message: "Недостатньо коштів на картці" });
+      return decline("Недостатньо коштів", "Недостатньо коштів на картці");
 
     default:
-      await sendWebhook(origin, { ...base, status: "failure", reason: "Відмова банку" });
-      return NextResponse.json({ result: "failure", message: "Банк відхилив оплату" });
+      return decline("Відмова банку", "Банк відхилив оплату");
   }
 }

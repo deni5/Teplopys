@@ -33,8 +33,12 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
   if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) notFound();
 
   const admin = createSupabaseAdminClient();
-  const { data } = await admin.rpc("order_status_by_token", { p_token_hash: hashToken(token) });
-  const order = data?.[0] as (NonNullable<typeof data>[number] & { pending_pay_url?: string | null }) | undefined;
+  const tokenHash = hashToken(token);
+  const [{ data }, { data: payUrl }] = await Promise.all([
+    admin.rpc("order_status_by_token", { p_token_hash: tokenHash }),
+    admin.rpc("order_pending_pay_url", { p_token_hash: tokenHash }),
+  ]);
+  const order = data?.[0];
   if (!order) notFound();
 
   const cancelled = order.status === "cancelled";
@@ -66,8 +70,8 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
       {unpaid && (
         <div className="mt-8 rounded-xl border bg-card p-5 text-sm">
           <p>Оплата ще не надійшла. Якщо ви вже оплатили, оновіть сторінку за хвилину.</p>
-          {order.pending_pay_url && (
-            <a href={order.pending_pay_url} className="mt-3 inline-block font-medium underline underline-offset-4">
+          {payUrl && (
+            <a href={payUrl} className="mt-3 inline-block font-medium underline underline-offset-4">
               Перейти до оплати
             </a>
           )}
