@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Теплопис
 
-## Getting Started
+B2B2C-платформа рукописних листівок, каліграфії та поштових подарунків.
+Технічне завдання: ТЗ v1.1 (Claude Docs). Поточний режим — **тестовий проєкт**: реальних оплат і реальних персональних даних немає.
 
-First, run the development server:
+## Стек
+
+Next.js 14 (App Router, TypeScript), Tailwind CSS, Supabase (PostgreSQL 17, Auth, RLS, Storage, Realtime), Vercel.
+
+## Запуск локально
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # заповнити ключі Supabase (Project Settings → API)
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Стартова сторінка показує стан підключення до бази та каталог носіїв.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## База даних
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Проєкт Supabase: `teplopys` (організація deni5's Org, регіон eu-central-1).
 
-## Learn More
+| Файл | Зміст |
+| --- | --- |
+| `supabase/migrations/…_helpers.sql` | Приватна схема, тригер updated_at |
+| `supabase/migrations/…_core.sql` | Партнери, користувачі, каліграфи, довідники, замовлення, відправлення |
+| `supabase/migrations/…_shop_finance.sql` | Магазин, склад, платежі, фінансовий журнал, виплати, чеки |
+| `supabase/migrations/…_consents_integrations.sql` | Згоди, аналітика, інтеграції, вебхуки, службові таблиці |
+| `supabase/migrations/…_access_rls.sql` | Функції доступу, гранти, RLS-політики |
+| `supabase/migrations/…_workflows.sql` | Переходи статусів, конвеєр каліграфа, оплати, очищення ПД |
+| `supabase/migrations/…_anon_catalog_fix.sql` | Доступ anon до перевірки ролі в політиках каталогу |
+| `supabase/seed.sql` | Тестові дані (вигадані) |
+| `supabase/tests/rls_smoke_test.sql` | 30 перевірок прав доступу; результат — текст «RLS TEST REPORT», зміни відкочуються |
 
-To learn more about Next.js, take a look at the following resources:
+Ключові правила схеми:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- гроші — у копійках (`*_minor`, integer), час — `timestamptz`, дати подій — у зоні Europe/Kyiv;
+- RLS увімкнено для кожної таблиці; таблиці `otp_sessions`, `rate_limits`, `notification_jobs` доступні лише серверу;
+- каліграф отримує замовлення лише через `calligrapher_queue()` — без телефону й адреси отримувача;
+- баланси рахуються з `ledger_entries`; повторні вебхуки оплати не створюють дублів;
+- статуси замовлення змінюються лише за дозволеними переходами, кожна зміна потрапляє в `order_status_logs`;
+- оплати, ТТН, створення замовлень і адмінські зміни — через сервер із секретним ключем.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Безпека
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `.env*` не комітиться; секрети — лише в `.env.local` і Vercel Environment Variables.
+- `SUPABASE_SECRET_KEY` — лише на сервері (`src/lib/supabase/admin.ts`).
+- У production застосунок не стартує з `PAYMENT_PROVIDER=mock` або заглушками доставки й фіскалізації (`src/lib/env.ts`).

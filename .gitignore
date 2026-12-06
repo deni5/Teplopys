@@ -34,3 +34,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# усі env-файли, крім шаблону
+.env
+.env.*
+!.env.example
