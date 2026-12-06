@@ -95,6 +95,13 @@ ipconfig getifaddr en0        # IP-адреса Mac, наприклад 192.168.
 - Адміністратор: `/admin/partners` - статус партнера (замовлення в тестовому режимі не передаються каліграфам, «Активний» вмикає бойовий режим); `/admin/calligraphers` - створення каліграфа з тимчасовим паролем і поповнення бланків; кнопка «Доставлено» для відправлених замовлень.
 - Чернетки юридичних текстів: `/offer`, `/privacy`.
 
+## Розгортання на Vercel (тестове)
+
+1. Код у GitHub: `git push -u origin main`.
+2. vercel.com → Add New → Project → імпорт `deni5/Teplopys` (Framework: Next.js, налаштування за замовчуванням).
+3. Environment Variables: вставити вміст файлу `.env.vercel` (створюється локально, у git не потрапляє). Обовʼязково `APP_MODE=test`, інакше production не стартує із заглушками.
+4. Deploy. Кожен наступний push у `main` оновлює сайт автоматично.
+
 ## Безпека
 
 - `.env*` не комітиться; секрети - лише в `.env.local` і Vercel Environment Variables.

@@ -24,9 +24,11 @@ const serverSchema = z
     TELEGRAM_WEBHOOK_SECRET: z.string().optional(),
     TELEGRAM_GATEWAY_TOKEN: z.string().optional(),
     VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
+    /** test - тестове розгортання із заглушками; live (за замовчуванням) - лише реальні провайдери в production. */
+    APP_MODE: z.enum(["test", "live"]).default("live"),
   })
   .superRefine((env, ctx) => {
-    if (env.VERCEL_ENV === "production") {
+    if (env.VERCEL_ENV === "production" && env.APP_MODE !== "test") {
       if (env.PAYMENT_PROVIDER !== "monobank") {
         ctx.addIssue({ code: "custom", path: ["PAYMENT_PROVIDER"], message: "У production дозволено лише реальний провайдер оплати (monobank)." });
       }
@@ -45,7 +47,9 @@ let cached: ServerEnv | null = null;
 
 export function serverEnv(): ServerEnv {
   if (!cached) {
-    const parsed = serverSchema.safeParse(process.env);
+    // Порожні рядки (VAR=) вважаємо незаданими.
+    const raw = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ""));
+    const parsed = serverSchema.safeParse(raw);
     if (!parsed.success) {
       const details = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
       throw new Error(`Некоректна конфігурація середовища: ${details}`);
@@ -55,4 +59,4 @@ export function serverEnv(): ServerEnv {
   return cached;
 }
 
-export const isTestMode = () => serverEnv().PAYMENT_PROVIDER !== "monobank";
+export const isTestMode = () => serverEnv().APP_MODE === "test" || serverEnv().PAYMENT_PROVIDER !== "monobank";
