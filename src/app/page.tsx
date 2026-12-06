@@ -23,6 +23,9 @@ export default function Home() {
         <div className="flex items-center gap-3">
           <Badge variant="accent" className="hidden sm:inline-flex">Тестове середовище</Badge>
           <Button asChild variant="ghost" size="sm">
+            <Link href="/shop">Магазин</Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
             <Link href="/login">Увійти</Link>
           </Button>
         </div>

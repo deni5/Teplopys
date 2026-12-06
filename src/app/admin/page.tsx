@@ -12,7 +12,7 @@ export default function AdminOrdersPage() {
   return (
     <>
       <h1 className="text-2xl font-semibold">Замовлення</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Активні замовлення. Тестові (sandbox) позначені і не розподіляються.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Активні замовлення рукописних листівок. Тестові (sandbox) позначені і не розподіляються. Товари з магазину - у розділі «Магазин».</p>
       <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-xl bg-muted" />}>
         <OrdersTable />
       </Suspense>
@@ -29,6 +29,7 @@ async function OrdersTable() {
         "id, order_number, status, is_sandbox, sla_deadline_at, total_minor, style_id, calligrapher_id, delivery_city_name, partners(company_name), media_types(title), calligraphy_styles(title)",
       )
       .in("status", ACTIVE)
+      .eq("has_handwritten", true)
       .order("sla_deadline_at"),
     supabase
       .from("calligraphers")

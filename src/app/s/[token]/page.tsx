@@ -10,6 +10,13 @@ import { cn, formatUah } from "@/lib/utils";
 export const metadata: Metadata = { title: "Статус замовлення", robots: { index: false } };
 
 /** Етапи, які бачить покупець (внутрішні статуси згруповано). */
+const SHOP_STAGES = [
+  { key: "paid", label: "Оплачено", statuses: ["paid"] },
+  { key: "packed", label: "Зібрано на складі", statuses: ["ready_to_ship"] },
+  { key: "shipped", label: "Відправлено", statuses: ["shipped"] },
+  { key: "delivered", label: "Доставлено", statuses: ["delivered"] },
+] as const;
+
 const STAGES = [
   { key: "paid", label: "Оплачено", statuses: ["paid", "assigned"] },
   { key: "writing", label: "Каліграф пише", statuses: ["in_progress", "qa_review"] },
@@ -34,12 +41,15 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
 
   const admin = createSupabaseAdminClient();
   const tokenHash = hashToken(token);
-  const [{ data }, { data: payUrl }] = await Promise.all([
+  const [{ data }, { data: payUrl }, { data: items }] = await Promise.all([
     admin.rpc("order_status_by_token", { p_token_hash: tokenHash }),
     admin.rpc("order_pending_pay_url", { p_token_hash: tokenHash }),
+    admin.rpc("order_items_by_token", { p_token_hash: tokenHash }),
   ]);
   const order = data?.[0];
   if (!order) notFound();
+  const isShop = !order.media_title && (items?.length ?? 0) > 0;
+  const stages: readonly { key: string; label: string; statuses: readonly string[] }[] = isShop ? SHOP_STAGES : STAGES;
 
   const cancelled = order.status === "cancelled";
   const unpaid = order.payment_status === "pending" && !cancelled;
@@ -52,7 +62,7 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
       <p className="font-serif text-lg italic">Теплопис</p>
 
       <div className="mt-10">
-        <p className="text-sm text-muted-foreground">{order.partner_name ?? "Рукописна листівка"}</p>
+        <p className="text-sm text-muted-foreground">{order.partner_name ?? (isShop ? "Магазин Теплопису" : "Рукописна листівка")}</p>
         <h1 className="mt-1 font-serif text-3xl">Замовлення №{order.order_number}</h1>
         <div className="mt-3 flex flex-wrap gap-2">
           {cancelled ? (
@@ -80,16 +90,14 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
 
       {!unpaid && !cancelled && (
         <ol className="mt-10 space-y-0">
-          {STAGES.map((stage, i) => {
+          {stages.map((stage, i) => {
             const stageIndex = ORDER.indexOf(stage.statuses[0]);
             const done = currentIndex >= stageIndex;
-            const current = (stage.statuses as readonly string[]).includes(order.status);
-            const reached = (order.history as { status: string; at: string }[]).find((h) =>
-              (stage.statuses as readonly string[]).includes(h.status),
-            );
+            const current = stage.statuses.includes(order.status);
+            const reached = (order.history as { status: string; at: string }[]).find((h) => stage.statuses.includes(h.status));
             return (
               <li key={stage.key} className="relative flex gap-4 pb-8 last:pb-0">
-                {i < STAGES.length - 1 && (
+                {i < stages.length - 1 && (
                   <span className={cn("absolute left-[11px] top-7 h-[calc(100%-1.75rem)] w-px", done ? "bg-foreground" : "bg-border")} />
                 )}
                 <span
@@ -116,8 +124,21 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
         </ol>
       )}
 
-      <dl className="mt-10 divide-y rounded-xl border bg-card text-sm">
-        <Row label="Листівка" value={`${order.media_title ?? ""}, ${order.style_title ?? ""}`} />
+      {isShop && (
+        <ul className="mt-10 divide-y rounded-xl border bg-card text-sm">
+          {items!.map((it, i) => (
+            <li key={i} className="flex justify-between gap-4 px-4 py-3">
+              <span>
+                {it.title} × {it.quantity}
+              </span>
+              <span className="tabular-nums">{formatUah(it.unit_price_minor * it.quantity)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <dl className="mt-4 divide-y rounded-xl border bg-card text-sm">
+        {!isShop && <Row label="Листівка" value={`${order.media_title ?? ""}, ${order.style_title ?? ""}`} />}
         <Row label="Отримувач" value={[order.recipient_first_name, order.city_name].filter(Boolean).join(", ")} />
         <Row label="Сума" value={formatUah(order.total_minor)} />
         <Row label="Оформлено" value={fmtDate(order.created_at)} />

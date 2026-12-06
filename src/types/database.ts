@@ -2154,9 +2154,22 @@ export type Database = {
         Args: { p_approve: boolean; p_comment?: string; p_order_id: string }
         Returns: string
       }
+      admin_receive_stock: {
+        Args: { p_comment?: string; p_quantity: number; p_variant_id: string }
+        Returns: number
+      }
       admin_set_partner_status: {
         Args: { p_partner_id: string; p_status: string }
         Returns: string
+      }
+      admin_shop_dispatch: { Args: { p_order_id: string }; Returns: string }
+      admin_update_variant: {
+        Args: {
+          p_is_active: boolean
+          p_price_minor: number
+          p_variant_id: string
+        }
+        Returns: undefined
       }
       bridge_submit_photo: {
         Args: { p_path: string; p_token_hash: string }
@@ -2237,6 +2250,14 @@ export type Database = {
         Args: { p_bucket: string; p_max: number; p_window_seconds: number }
         Returns: boolean
       }
+      order_items_by_token: {
+        Args: { p_token_hash: string }
+        Returns: {
+          quantity: number
+          title: string
+          unit_price_minor: number
+        }[]
+      }
       order_page_partner: {
         Args: { p_slug: string }
         Returns: {
@@ -2305,6 +2326,33 @@ export type Database = {
         Returns: {
           partner_slug: string
           qr_link_id: string
+        }[]
+      }
+      shop_catalog: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          available: number
+          category_slug: string
+          category_title: string
+          compare_at_price_minor: number
+          description: string
+          image_url: string
+          occasions: string[]
+          price_minor: number
+          product_id: string
+          sku: string
+          slug: string
+          title: string
+          variant_id: string
+          variant_title: string
+        }[]
+      }
+      shop_checkout_create: {
+        Args: { p: Json }
+        Returns: {
+          order_id: string
+          order_number: number
+          total_minor: number
         }[]
       }
     }

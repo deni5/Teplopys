@@ -23,6 +23,7 @@ async function Guard({ children }: { children: React.ReactNode }) {
       nav={[
         { href: "/admin", label: "Замовлення" },
         { href: "/admin/qa", label: "Перевірка фото" },
+        { href: "/admin/shop", label: "Магазин" },
         { href: "/admin/calligraphers", label: "Каліграфи" },
         { href: "/admin/partners", label: "Партнери" },
       ]}

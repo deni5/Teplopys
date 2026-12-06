@@ -107,3 +107,72 @@ export async function createCalligrapher(_prev: CreateCalligrapherResult | null,
   revalidatePath("/admin/calligraphers");
   return { ok: true, message: "Каліграфа створено", email, password };
 }
+
+/** Товарне замовлення зібрано: тестова ТТН + статус «Відправлено». */
+export async function dispatchShopOrder(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const me = await currentAppUser();
+  if (me?.role !== "admin") return { ok: false, message: "Доступ лише для адміністратора" };
+  const orderId = String(formData.get("orderId") ?? "");
+  const supabase = await createSupabaseServerClient();
+  const { data: order } = await supabase.from("orders").select("id, status, has_handwritten").eq("id", orderId).maybeSingle();
+  if (!order || order.has_handwritten || order.status !== "paid") return { ok: false, message: "Замовлення не готове до відправки" };
+  try {
+    const { createShipmentForOrder } = await import("@/lib/shipping/create");
+    await createShipmentForOrder(orderId);
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Не вдалося створити ТТН" };
+  }
+  const { error } = await supabase.rpc("admin_shop_dispatch", { p_order_id: orderId });
+  if (error) return { ok: false, message: error.message };
+  revalidatePath("/admin/shop");
+  return { ok: true, message: "Відправлено" };
+}
+
+export async function receiveStock(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const variantId = String(formData.get("variantId") ?? "");
+  const quantity = Number(formData.get("quantity") ?? 0);
+  if (!Number.isInteger(quantity) || quantity === 0) return { ok: false, message: "Вкажіть кількість" };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("admin_receive_stock", { p_variant_id: variantId, p_quantity: quantity, p_comment: "Надходження (адмінка)" });
+  if (error) return { ok: false, message: error.message };
+  revalidatePath("/admin/shop");
+  return { ok: true, message: `Доступно: ${data}` };
+}
+
+export async function updateVariant(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const variantId = String(formData.get("variantId") ?? "");
+  const price = Math.round(Number(String(formData.get("price") ?? "").replace(",", ".")) * 100);
+  const isActive = formData.get("isActive") === "on";
+  if (!Number.isFinite(price) || price < 0) return { ok: false, message: "Некоректна ціна" };
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_update_variant", { p_variant_id: variantId, p_price_minor: price, p_is_active: isActive });
+  if (error) return { ok: false, message: error.message };
+  revalidatePath("/admin/shop");
+  return { ok: true, message: "Збережено" };
+}
+
+const IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+/** Фото товару: перевірка типу й розміру, публічне сховище product-images. */
+export async function uploadProductImage(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const me = await currentAppUser();
+  if (me?.role !== "admin") return { ok: false, message: "Доступ лише для адміністратора" };
+  const productId = String(formData.get("productId") ?? "");
+  const file = formData.get("file");
+  if (!/^[0-9a-f-]{36}$/.test(productId)) return { ok: false, message: "Товар не знайдено" };
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Оберіть файл" };
+  const ext = IMAGE_TYPES[file.type];
+  if (!ext) return { ok: false, message: "Формат: JPG, PNG або WebP" };
+  if (file.size > 4 * 1024 * 1024) return { ok: false, message: "Файл до 4 МБ" };
+
+  const admin = createSupabaseAdminClient();
+  const path = `${productId}/${Date.now()}-${randomBytes(4).toString("hex")}.${ext}`;
+  const up = await admin.storage.from("product-images").upload(path, file, { contentType: file.type, upsert: false });
+  if (up.error) return { ok: false, message: "Не вдалося завантажити фото" };
+  const url = admin.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+  const { error } = await admin.from("product_images").insert({ product_id: productId, url, sort_order: -Math.floor(Date.now() / 1000), alt: null });
+  if (error) return { ok: false, message: "Фото завантажено, але не привʼязано до товару" };
+  revalidatePath("/admin/shop");
+  revalidatePath("/shop");
+  return { ok: true, message: "Фото додано" };
+}
