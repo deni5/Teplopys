@@ -1610,6 +1610,52 @@ export type Database = {
           },
         ]
       }
+      photo_bridge_tokens: {
+        Row: {
+          calligrapher_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          order_id: string
+          token_hash: string
+          uploads: number
+        }
+        ComputedFields: never
+        Insert: {
+          calligrapher_id: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          order_id: string
+          token_hash: string
+          uploads?: number
+        }
+        Update: {
+          calligrapher_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          order_id?: string
+          token_hash?: string
+          uploads?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_bridge_tokens_calligrapher_id_fkey"
+            columns: ["calligrapher_id"]
+            isOneToOne: false
+            referencedRelation: "calligraphers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_bridge_tokens_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_categories: {
         Row: {
           id: string
@@ -2099,7 +2145,25 @@ export type Database = {
         Args: { p_approve: boolean; p_comment?: string; p_order_id: string }
         Returns: string
       }
+      bridge_submit_photo: {
+        Args: { p_path: string; p_token_hash: string }
+        Returns: string
+      }
+      bridge_token_info: {
+        Args: { p_token_hash: string }
+        Returns: {
+          expires_at: string
+          media_title: string
+          order_id: string
+          order_number: number
+          status: string
+        }[]
+      }
       calligrapher_mark_ready: { Args: { p_order_id: string }; Returns: string }
+      calligrapher_mark_shipped: {
+        Args: { p_order_id: string }
+        Returns: string
+      }
       calligrapher_queue: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2121,6 +2185,14 @@ export type Database = {
           style_title: string
           tool_name: string
           wax_seal_color: string
+        }[]
+      }
+      calligrapher_shipment: {
+        Args: { p_order_id: string }
+        Returns: {
+          created_at: string
+          status: string
+          ttn_number: string
         }[]
       }
       calligrapher_start_order: {
