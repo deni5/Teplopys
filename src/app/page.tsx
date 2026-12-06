@@ -27,7 +27,7 @@ export default async function Home() {
       <p className="text-sm uppercase tracking-widest text-amber-700">Тестове середовище</p>
       <h1 className="mt-2 text-4xl font-semibold">Теплопис</h1>
       <p className="mt-4 text-lg text-stone-600">
-        Живі рукописні листівки від професійних каліграфів — для магазинів, квіткових студій, HR і подій.
+        Живі рукописні листівки від професійних каліграфів - для магазинів, квіткових студій, HR і подій.
       </p>
 
       <section className="mt-10 rounded-xl border border-stone-200 bg-white p-6">

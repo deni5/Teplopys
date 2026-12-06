@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Теплопис — живі рукописні листівки",
+  title: "Теплопис - живі рукописні листівки",
   description: "Платформа рукописних листівок, каліграфії та поштових подарунків для бізнесу і людей.",
 };
 

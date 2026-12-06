@@ -84,7 +84,7 @@ create table public.integrations (
 );
 create index idx_integrations_partner on public.integrations(partner_id);
 
--- Облікові дані інтеграцій — лише в приватній схемі (паролі від кабінетів не зберігаються)
+-- Облікові дані інтеграцій - лише в приватній схемі (паролі від кабінетів не зберігаються)
 create table private.integration_credentials (
   integration_id uuid primary key references public.integrations(id) on delete cascade,
   credentials jsonb not null,

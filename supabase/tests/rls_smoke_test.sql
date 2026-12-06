@@ -157,6 +157,6 @@ begin
   exception when check_violation then report := report || E'\n[OK] недопустимий перехід статусу заблоковано';
   end;
 
-  raise exception 'RLS TEST REPORT — помилок: % %', fails, report;
+  raise exception 'RLS TEST REPORT - помилок: % %', fails, report;
 end
 $test$;

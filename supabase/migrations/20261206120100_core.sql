@@ -1,5 +1,5 @@
 -- Теплопис: учасники, довідники, замовлення
--- Гроші зберігаються в копійках (integer), час — timestamptz.
+-- Гроші зберігаються в копійках (integer), час - timestamptz.
 
 -- 1. Партнери / мерчанти
 create table public.partners (
@@ -23,7 +23,7 @@ create table public.partners (
   updated_at timestamptz not null default now()
 );
 
--- Секрети партнерів (підпис вебхуків) — лише в приватній схемі
+-- Секрети партнерів (підпис вебхуків) - лише в приватній схемі
 create table private.partner_secrets (
   partner_id uuid primary key references public.partners(id) on delete cascade,
   webhook_secret text not null,
@@ -146,7 +146,7 @@ create table public.partner_qr_links (
 );
 create index idx_qr_links_partner on public.partner_qr_links(partner_id);
 
--- 9. Клієнти (платники) — потрібні замовленню, деталі згод у окремій міграції
+-- 9. Клієнти (платники) - потрібні замовленню, деталі згод у окремій міграції
 create table public.customers (
   id uuid primary key default gen_random_uuid(),
   email text,

@@ -2,7 +2,7 @@
 -- Принцип: заборонено все, що не дозволено явно.
 --  * anon читає лише активні довідники та каталог;
 --  * authenticated читає своє через RLS, а пише лише в дозволені колонки;
---  * створення замовлень, платежі, ТТН, адмінські зміни — через сервер (service role)
+--  * створення замовлень, платежі, ТТН, адмінські зміни - через сервер (service role)
 --    або через функції SECURITY DEFINER з перевіркою ролі.
 
 -- ========== ФУНКЦІЇ ДОСТУПУ (private) ==========
@@ -165,8 +165,8 @@ create policy qr_update on public.partner_qr_links for update to authenticated
   with check (partner_id = (select private.current_partner_id()));
 
 -- ---------- Замовлення ----------
--- Мерчант бачить замовлення свого партнера; каліграф — лише через функцію calligrapher_queue()
--- (без телефону й адреси отримувача); адміністратор — усе.
+-- Мерчант бачить замовлення свого партнера; каліграф - лише через функцію calligrapher_queue()
+-- (без телефону й адреси отримувача); адміністратор - усе.
 create policy orders_read on public.orders for select to authenticated
   using (partner_id = (select private.current_partner_id()) or (select private.is_admin()));
 create policy order_items_read on public.order_items for select to authenticated
