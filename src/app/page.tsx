@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { ArrowRight, Feather, PenLine, Stamp } from "lucide-react";
@@ -19,7 +20,12 @@ export default function Home() {
     <main className="mx-auto max-w-5xl px-6">
       <header className="flex h-16 items-center justify-between">
         <span className="font-serif text-xl italic">Теплопис</span>
-        <Badge variant="accent">Тестове середовище</Badge>
+        <div className="flex items-center gap-3">
+          <Badge variant="accent" className="hidden sm:inline-flex">Тестове середовище</Badge>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/login">Увійти</Link>
+          </Button>
+        </div>
       </header>
 
       <section className="py-20 md:py-28">
@@ -30,11 +36,13 @@ export default function Home() {
           Рукописні листівки від професійних каліграфів - для магазинів, квіткових студій, HR і подій.
         </p>
         <div className="mt-10 flex flex-wrap gap-3">
-          <Button size="lg">
-            Замовити листівку <ArrowRight />
+          <Button asChild size="lg">
+            <Link href="/order">
+              Замовити листівку <ArrowRight />
+            </Link>
           </Button>
-          <Button size="lg" variant="outline">
-            Для бізнесу
+          <Button asChild size="lg" variant="outline">
+            <Link href="/login">Для бізнесу</Link>
           </Button>
         </div>
       </section>
