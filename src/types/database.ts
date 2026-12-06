@@ -2131,11 +2131,65 @@ export type Database = {
         Args: { p_order_id: string; p_path: string }
         Returns: string
       }
+      checkout_create_order: {
+        Args: { p: Json }
+        Returns: {
+          is_sandbox: boolean
+          order_id: string
+          order_number: number
+          total_minor: number
+        }[]
+      }
       cleanup_recipient_pii: {
         Args: { p_days?: number }
         Returns: {
           file_path: string
           order_id: string
+        }[]
+      }
+      hit_rate_limit: {
+        Args: { p_bucket: string; p_max: number; p_window_seconds: number }
+        Returns: boolean
+      }
+      order_page_partner: {
+        Args: { p_slug: string }
+        Returns: {
+          company_name: string
+          id: string
+          is_sandbox: boolean
+          slug: string
+          widget_config: Json
+        }[]
+      }
+      order_status_by_token: {
+        Args: { p_token_hash: string }
+        Returns: {
+          city_name: string
+          created_at: string
+          has_photo: boolean
+          history: Json
+          media_title: string
+          order_number: number
+          partner_name: string
+          payment_status: string
+          recipient_first_name: string
+          sla_deadline_at: string
+          status: string
+          style_title: string
+          total_minor: number
+          ttn_number: string
+        }[]
+      }
+      payment_page_info: {
+        Args: { p_provider: string; p_provider_ref: string }
+        Returns: {
+          amount_minor: number
+          is_test: boolean
+          media_title: string
+          order_number: number
+          partner_name: string
+          provider_ref: string
+          status: string
         }[]
       }
       record_payment_failure: {
@@ -2151,6 +2205,13 @@ export type Database = {
       record_payment_success: {
         Args: { p_payload?: Json; p_provider: string; p_provider_ref: string }
         Returns: string
+      }
+      register_qr_scan: {
+        Args: { p_anonymous_id?: string; p_short_code: string; p_utm?: Json }
+        Returns: {
+          partner_slug: string
+          qr_link_id: string
+        }[]
       }
     }
     Enums: {

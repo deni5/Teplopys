@@ -1,0 +1,136 @@
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { Check } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { hashToken } from "@/lib/security";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { cn, formatUah } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Статус замовлення", robots: { index: false } };
+
+/** Етапи, які бачить покупець (внутрішні статуси згруповано). */
+const STAGES = [
+  { key: "paid", label: "Оплачено", statuses: ["paid", "assigned"] },
+  { key: "writing", label: "Каліграф пише", statuses: ["in_progress", "qa_review"] },
+  { key: "ready", label: "Листівка готова", statuses: ["photo_ready", "ready_to_ship"] },
+  { key: "shipped", label: "Відправлено", statuses: ["shipped"] },
+  { key: "delivered", label: "Доставлено", statuses: ["delivered"] },
+] as const;
+
+const ORDER = ["new", "awaiting_text", "paid", "assigned", "in_progress", "qa_review", "photo_ready", "ready_to_ship", "shipped", "delivered"];
+
+export default function StatusPage(props: PageProps<"/s/[token]">) {
+  return (
+    <Suspense fallback={null}>
+      <OrderStatus {...props} />
+    </Suspense>
+  );
+}
+
+async function OrderStatus({ params }: PageProps<"/s/[token]">) {
+  const { token } = await params;
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(token)) notFound();
+
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin.rpc("order_status_by_token", { p_token_hash: hashToken(token) });
+  const order = data?.[0] as (NonNullable<typeof data>[number] & { pending_pay_url?: string | null }) | undefined;
+  if (!order) notFound();
+
+  const cancelled = order.status === "cancelled";
+  const unpaid = order.payment_status === "pending" && !cancelled;
+  const currentIndex = ORDER.indexOf(order.status);
+  const fmtDate = (iso: string) =>
+    new Intl.DateTimeFormat("uk-UA", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Kyiv" }).format(new Date(iso));
+
+  return (
+    <main className="mx-auto min-h-dvh max-w-md px-5 py-8">
+      <p className="font-serif text-lg italic">Теплопис</p>
+
+      <div className="mt-10">
+        <p className="text-sm text-muted-foreground">{order.partner_name ?? "Рукописна листівка"}</p>
+        <h1 className="mt-1 font-serif text-3xl">Замовлення №{order.order_number}</h1>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {cancelled ? (
+            <Badge variant="destructive">Скасовано</Badge>
+          ) : unpaid ? (
+            <Badge variant="warning">Очікує оплати</Badge>
+          ) : order.status === "awaiting_text" ? (
+            <Badge variant="warning">Очікуємо текст</Badge>
+          ) : (
+            <Badge variant="success">Оплачено</Badge>
+          )}
+        </div>
+      </div>
+
+      {unpaid && (
+        <div className="mt-8 rounded-xl border bg-card p-5 text-sm">
+          <p>Оплата ще не надійшла. Якщо ви вже оплатили, оновіть сторінку за хвилину.</p>
+          {order.pending_pay_url && (
+            <a href={order.pending_pay_url} className="mt-3 inline-block font-medium underline underline-offset-4">
+              Перейти до оплати
+            </a>
+          )}
+        </div>
+      )}
+
+      {!unpaid && !cancelled && (
+        <ol className="mt-10 space-y-0">
+          {STAGES.map((stage, i) => {
+            const stageIndex = ORDER.indexOf(stage.statuses[0]);
+            const done = currentIndex >= stageIndex;
+            const current = (stage.statuses as readonly string[]).includes(order.status);
+            const reached = (order.history as { status: string; at: string }[]).find((h) =>
+              (stage.statuses as readonly string[]).includes(h.status),
+            );
+            return (
+              <li key={stage.key} className="relative flex gap-4 pb-8 last:pb-0">
+                {i < STAGES.length - 1 && (
+                  <span className={cn("absolute left-[11px] top-7 h-[calc(100%-1.75rem)] w-px", done ? "bg-foreground" : "bg-border")} />
+                )}
+                <span
+                  className={cn(
+                    "relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border",
+                    done ? "border-foreground bg-foreground text-background" : "bg-background",
+                    current && "ring-4 ring-accent/15",
+                  )}
+                >
+                  {done && <Check className="size-3.5" strokeWidth={3} />}
+                </span>
+                <div>
+                  <p className={cn("font-medium", !done && "text-muted-foreground")}>{stage.label}</p>
+                  {reached && <p className="text-sm text-muted-foreground">{fmtDate(reached.at)}</p>}
+                  {stage.key === "shipped" && order.ttn_number && (
+                    <p className="mt-1 text-sm">
+                      ТТН <span className="font-mono">{order.ttn_number}</span>
+                    </p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      <dl className="mt-10 divide-y rounded-xl border bg-card text-sm">
+        <Row label="Листівка" value={`${order.media_title ?? ""}, ${order.style_title ?? ""}`} />
+        <Row label="Отримувач" value={[order.recipient_first_name, order.city_name].filter(Boolean).join(", ")} />
+        <Row label="Сума" value={formatUah(order.total_minor)} />
+        <Row label="Оформлено" value={fmtDate(order.created_at)} />
+      </dl>
+
+      <p className="mt-8 text-xs text-muted-foreground">
+        Збережіть це посилання: за ним можна стежити за замовленням без реєстрації.
+      </p>
+    </main>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-4 px-4 py-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right">{value || "-"}</dd>
+    </div>
+  );
+}

@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test-users": "node scripts/test-users.mjs"
   },
   "dependencies": {
     "@fontsource-variable/lora": "^5.3.1",
