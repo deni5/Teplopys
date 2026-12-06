@@ -1,15 +1,16 @@
+import "server-only";
 import { z } from "zod";
 
 /**
- * Серверна конфігурація. Читається лише на сервері.
- * Заборонені комбінації (mock-оплата в production) зупиняють застосунок.
+ * Серверна конфігурація. Заборонені комбінації (mock-оплата в production)
+ * зупиняють застосунок з помилкою конфігурації.
  */
 const serverSchema = z
   .object({
-    NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
+    NEXT_PUBLIC_SUPABASE_URL: z.url(),
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(20),
     SUPABASE_SECRET_KEY: z.string().min(20),
-    APP_BASE_URL: z.string().url().default("http://localhost:3000"),
+    APP_BASE_URL: z.url().default("http://localhost:3000"),
     CRON_SECRET: z.string().min(16).optional(),
     TOKEN_HASH_PEPPER: z.string().min(16).optional(),
     PAYMENT_PROVIDER: z.enum(["mock", "monobank_test", "monobank"]).default("mock"),
@@ -27,26 +28,14 @@ const serverSchema = z
   .superRefine((env, ctx) => {
     if (env.VERCEL_ENV === "production") {
       if (env.PAYMENT_PROVIDER !== "monobank") {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["PAYMENT_PROVIDER"],
-          message: "У production дозволено лише реальний провайдер оплати (monobank).",
-        });
+        ctx.addIssue({ code: "custom", path: ["PAYMENT_PROVIDER"], message: "У production дозволено лише реальний провайдер оплати (monobank)." });
       }
       if (env.FISCAL_PROVIDER === "mock" || env.SHIPPING_PROVIDER === "mock") {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["FISCAL_PROVIDER"],
-          message: "У production заборонені заглушки фіскалізації та доставки.",
-        });
+        ctx.addIssue({ code: "custom", path: ["FISCAL_PROVIDER"], message: "У production заборонені заглушки фіскалізації та доставки." });
       }
     }
     if (env.PAYMENT_PROVIDER !== "mock" && !env.MONOBANK_TOKEN) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["MONOBANK_TOKEN"],
-        message: "Для monobank_test / monobank потрібен MONOBANK_TOKEN.",
-      });
+      ctx.addIssue({ code: "custom", path: ["MONOBANK_TOKEN"], message: "Для monobank_test / monobank потрібен MONOBANK_TOKEN." });
     }
   });
 
@@ -55,9 +44,6 @@ export type ServerEnv = z.infer<typeof serverSchema>;
 let cached: ServerEnv | null = null;
 
 export function serverEnv(): ServerEnv {
-  if (typeof window !== "undefined") {
-    throw new Error("serverEnv() не можна викликати в браузері.");
-  }
   if (!cached) {
     const parsed = serverSchema.safeParse(process.env);
     if (!parsed.success) {
