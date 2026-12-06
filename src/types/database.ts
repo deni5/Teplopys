@@ -2137,12 +2137,25 @@ export type Database = {
       }
     }
     Functions: {
+      admin_add_inventory: {
+        Args: {
+          p_calligrapher_id: string
+          p_media_type_id: string
+          p_quantity: number
+        }
+        Returns: number
+      }
       admin_assign_order: {
         Args: { p_calligrapher_id: string; p_order_id: string }
         Returns: string
       }
+      admin_mark_delivered: { Args: { p_order_id: string }; Returns: string }
       admin_qa_decision: {
         Args: { p_approve: boolean; p_comment?: string; p_order_id: string }
+        Returns: string
+      }
+      admin_set_partner_status: {
+        Args: { p_partner_id: string; p_status: string }
         Returns: string
       }
       bridge_submit_photo: {
@@ -2219,6 +2232,7 @@ export type Database = {
           order_id: string
         }[]
       }
+      create_calligrapher: { Args: { p: Json }; Returns: string }
       hit_rate_limit: {
         Args: { p_bucket: string; p_max: number; p_window_seconds: number }
         Returns: boolean
@@ -2277,6 +2291,13 @@ export type Database = {
       record_payment_success: {
         Args: { p_payload?: Json; p_provider: string; p_provider_ref: string }
         Returns: string
+      }
+      register_merchant: {
+        Args: { p: Json }
+        Returns: {
+          partner_id: string
+          slug: string
+        }[]
       }
       register_qr_scan: {
         Args: { p_anonymous_id?: string; p_short_code: string; p_utm?: Json }

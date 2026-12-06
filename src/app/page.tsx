@@ -12,7 +12,7 @@ import { formatUah } from "@/lib/utils";
 const steps = [
   { icon: PenLine, title: "Текст і стиль", text: "Обираєте папір, почерк і пишете привітання." },
   { icon: Feather, title: "Пише каліграф", text: "Живе перо, чорнило, фото готової листівки до відправки." },
-  { icon: Stamp, title: "Конверт і сургуч", text: "Пакуємо й відправляємо Новою Поштою або кур'єром." },
+  { icon: Stamp, title: "Конверт і сургуч", text: "Пакуємо й відправляємо Новою Поштою або курʼєром." },
 ];
 
 export default function Home() {
@@ -42,7 +42,7 @@ export default function Home() {
             </Link>
           </Button>
           <Button asChild size="lg" variant="outline">
-            <Link href="/login">Для бізнесу</Link>
+            <Link href="/register/business">Для бізнесу</Link>
           </Button>
         </div>
       </section>

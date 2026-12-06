@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AssignForm } from "@/components/admin/assign-form";
+import { DeliveredForm } from "@/components/admin/small-forms";
 import { Badge } from "@/components/ui/badge";
 import { ORDER_STATUS_LABEL, ORDER_STATUS_VARIANT, slaLeft } from "@/lib/status";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -83,6 +84,13 @@ async function OrdersTable() {
                 <td className="px-4 py-3">
                   {canAssign ? (
                     <AssignForm orderId={o.id} options={options} currentId={o.calligrapher_id} />
+                  ) : o.status === "shipped" ? (
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-muted-foreground">
+                        {calligraphers.find((c) => c.id === o.calligrapher_id)?.app_users?.full_name ?? "-"}
+                      </span>
+                      <DeliveredForm orderId={o.id} />
+                    </div>
                   ) : (
                     <span className="text-xs text-muted-foreground">
                       {calligraphers.find((c) => c.id === o.calligrapher_id)?.app_users?.full_name ?? "-"}

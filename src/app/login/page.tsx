@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LoginForm } from "@/components/auth/login-form";
 
 export const metadata: Metadata = { title: "Вхід", robots: { index: false } };
@@ -13,6 +14,13 @@ export default function LoginPage() {
       <Suspense fallback={null}>
         <LoginForm />
       </Suspense>
+      <p className="mt-8 text-sm text-muted-foreground">
+        Немає кабінету?{" "}
+        <Link href="/register/business" className="underline underline-offset-4">
+          Зареєструвати бізнес
+        </Link>
+        . Каліграфів додає команда Теплопису.
+      </p>
     </main>
   );
 }
