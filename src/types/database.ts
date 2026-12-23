@@ -1,4 +1,3 @@
-// Згенеровано з Supabase (проєкт teplopys). Не редагувати вручну.
 export type Json =
   | string
   | number
@@ -215,9 +214,12 @@ export type Database = {
           is_available: boolean
           qa_required: boolean
           rating: number
+          same_day_lead_minutes: number
           sender_warehouse_np_ref: string | null
+          ship_cutoff: string
           updated_at: string
           user_id: string
+          work_days: number[]
         }
         ComputedFields: never
         Insert: {
@@ -229,9 +231,12 @@ export type Database = {
           is_available?: boolean
           qa_required?: boolean
           rating?: number
+          same_day_lead_minutes?: number
           sender_warehouse_np_ref?: string | null
+          ship_cutoff?: string
           updated_at?: string
           user_id: string
+          work_days?: number[]
         }
         Update: {
           city_name?: string
@@ -242,9 +247,12 @@ export type Database = {
           is_available?: boolean
           qa_required?: boolean
           rating?: number
+          same_day_lead_minutes?: number
           sender_warehouse_np_ref?: string | null
+          ship_cutoff?: string
           updated_at?: string
           user_id?: string
+          work_days?: number[]
         }
         Relationships: [
           {
@@ -1099,6 +1107,7 @@ export type Database = {
           delivery_method: string
           delivery_warehouse_name: string | null
           delivery_warehouse_ref: string | null
+          desired_delivery_date: string | null
           external_order_id: string | null
           has_handwritten: boolean
           id: string
@@ -1110,6 +1119,9 @@ export type Database = {
           partner_id: string | null
           payment_status: string
           pii_anonymized_at: string | null
+          planned_calligrapher_id: string | null
+          planned_ship_date: string | null
+          promised_delivery_date: string | null
           qa_photo_path: string | null
           qr_link_id: string | null
           recipient_name: string | null
@@ -1140,6 +1152,7 @@ export type Database = {
           delivery_method?: string
           delivery_warehouse_name?: string | null
           delivery_warehouse_ref?: string | null
+          desired_delivery_date?: string | null
           external_order_id?: string | null
           has_handwritten?: boolean
           id?: string
@@ -1151,6 +1164,9 @@ export type Database = {
           partner_id?: string | null
           payment_status?: string
           pii_anonymized_at?: string | null
+          planned_calligrapher_id?: string | null
+          planned_ship_date?: string | null
+          promised_delivery_date?: string | null
           qa_photo_path?: string | null
           qr_link_id?: string | null
           recipient_name?: string | null
@@ -1180,6 +1196,7 @@ export type Database = {
           delivery_method?: string
           delivery_warehouse_name?: string | null
           delivery_warehouse_ref?: string | null
+          desired_delivery_date?: string | null
           external_order_id?: string | null
           has_handwritten?: boolean
           id?: string
@@ -1191,6 +1208,9 @@ export type Database = {
           partner_id?: string | null
           payment_status?: string
           pii_anonymized_at?: string | null
+          planned_calligrapher_id?: string | null
+          planned_ship_date?: string | null
+          promised_delivery_date?: string | null
           qa_photo_path?: string | null
           qr_link_id?: string | null
           recipient_name?: string | null
@@ -1234,6 +1254,13 @@ export type Database = {
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_planned_calligrapher_id_fkey"
+            columns: ["planned_calligrapher_id"]
+            isOneToOne: false
+            referencedRelation: "calligraphers"
             referencedColumns: ["id"]
           },
           {
@@ -2158,6 +2185,19 @@ export type Database = {
         Args: { p_comment?: string; p_quantity: number; p_variant_id: string }
         Returns: number
       }
+      admin_set_calligrapher_schedule: {
+        Args: {
+          p_calligrapher_id: string
+          p_city_name: string
+          p_city_np_ref: string
+          p_daily_capacity: number
+          p_is_available: boolean
+          p_same_day_lead_minutes: number
+          p_ship_cutoff: string
+          p_work_days: number[]
+        }
+        Returns: undefined
+      }
       admin_set_partner_status: {
         Args: { p_partner_id: string; p_status: string }
         Returns: string
@@ -2269,6 +2309,14 @@ export type Database = {
         }[]
       }
       order_pending_pay_url: { Args: { p_token_hash: string }; Returns: string }
+      order_schedule_by_token: {
+        Args: { p_token_hash: string }
+        Returns: {
+          desired_delivery_date: string
+          planned_ship_date: string
+          promised_delivery_date: string
+        }[]
+      }
       order_status_by_token: {
         Args: { p_token_hash: string }
         Returns: {
@@ -2326,6 +2374,24 @@ export type Database = {
         Returns: {
           partner_slug: string
           qr_link_id: string
+        }[]
+      }
+      schedule_candidates: {
+        Args: {
+          p_days: number
+          p_from: string
+          p_media_code: string
+          p_style_code: string
+        }
+        Returns: {
+          calligrapher_id: string
+          city_name: string
+          city_np_ref: string
+          daily_capacity: number
+          loads: Json
+          same_day_lead_minutes: number
+          ship_cutoff: string
+          work_days: number[]
         }[]
       }
       shop_catalog: {
@@ -2487,3 +2553,4 @@ export const Constants = {
     Enums: {},
   },
 } as const
+

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { formatDay } from "@/lib/dates";
 import { hashToken } from "@/lib/security";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { cn, formatUah } from "@/lib/utils";
@@ -41,11 +42,13 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
 
   const admin = createSupabaseAdminClient();
   const tokenHash = hashToken(token);
-  const [{ data }, { data: payUrl }, { data: items }] = await Promise.all([
+  const [{ data }, { data: payUrl }, { data: items }, { data: sched }] = await Promise.all([
     admin.rpc("order_status_by_token", { p_token_hash: tokenHash }),
     admin.rpc("order_pending_pay_url", { p_token_hash: tokenHash }),
     admin.rpc("order_items_by_token", { p_token_hash: tokenHash }),
+    admin.rpc("order_schedule_by_token", { p_token_hash: tokenHash }),
   ]);
+  const schedule = sched?.[0];
   const order = data?.[0];
   if (!order) notFound();
   const isShop = !order.media_title && (items?.length ?? 0) > 0;
@@ -75,6 +78,16 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
             <Badge variant="success">Оплачено</Badge>
           )}
         </div>
+        {schedule?.promised_delivery_date && !cancelled && order.status !== "delivered" && (
+          <p className="mt-4 text-sm">
+            Листівка буде у відділенні Нової Пошти до{" "}
+            <span className="font-medium">{formatDay(schedule.promised_delivery_date)}</span>
+            {schedule.desired_delivery_date && (
+              <span className="text-muted-foreground">, ви просили до {formatDay(schedule.desired_delivery_date)}</span>
+            )}
+            .
+          </p>
+        )}
       </div>
 
       {unpaid && (

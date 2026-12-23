@@ -20,6 +20,11 @@ export const checkoutSchema = z.object({
   cityName: z.string().min(1).max(120),
   warehouseRef: z.string().min(1, "Оберіть відділення").max(64),
   warehouseName: z.string().min(1).max(255),
+  desiredDeliveryDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Некоректна дата")
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
   customerEmail: z.email("Вкажіть коректний email").max(254),
   consentMarketing: z.boolean(),
   consentDateReminders: z.boolean(),

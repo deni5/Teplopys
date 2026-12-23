@@ -176,3 +176,34 @@ export async function uploadProductImage(_prev: ActionResult | null, formData: F
   revalidatePath("/shop");
   return { ok: true, message: "Фото додано" };
 }
+
+/** Графік каліграфа: місто відправки, робочі дні, денний ліміт, відсічка і запас часу. */
+export async function setCalligrapherSchedule(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const calligrapherId = String(formData.get("calligrapherId") ?? "");
+  const cityRef = String(formData.get("cityRef") ?? "");
+  const cityName = String(formData.get("cityName") ?? "").trim();
+  const workDays = formData.getAll("workDays").map(Number).filter((d) => d >= 1 && d <= 7);
+  const cutoff = String(formData.get("shipCutoff") ?? "");
+  const lead = Number(formData.get("leadMinutes") ?? 0);
+  const capacity = Number(formData.get("capacity") ?? 0);
+  const available = formData.get("available") === "on";
+
+  if (!/^\d{2}:\d{2}$/.test(cutoff)) return { ok: false, message: "Вкажіть годину відсічки" };
+  if (!Number.isInteger(capacity) || capacity < 0) return { ok: false, message: "Ліміт - ціле число" };
+  if (!Number.isInteger(lead)) return { ok: false, message: "Запас часу - ціле число хвилин" };
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_set_calligrapher_schedule", {
+    p_calligrapher_id: calligrapherId,
+    p_city_np_ref: cityRef,
+    p_city_name: cityName,
+    p_work_days: workDays,
+    p_ship_cutoff: cutoff,
+    p_same_day_lead_minutes: lead,
+    p_daily_capacity: capacity,
+    p_is_available: available,
+  });
+  if (error) return { ok: false, message: error.message };
+  revalidatePath("/admin/calligraphers");
+  return { ok: true, message: "Графік збережено" };
+}

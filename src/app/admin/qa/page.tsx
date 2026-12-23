@@ -21,7 +21,7 @@ async function QaList() {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("orders")
-    .select("id, order_number, card_text, qa_photo_path, wax_seal_color, media_types(title), calligraphy_styles(title), calligraphers(city_name, app_users(full_name))")
+    .select("id, order_number, card_text, qa_photo_path, wax_seal_color, media_types(title), calligraphy_styles(title), calligraphers!orders_calligrapher_id_fkey(city_name, app_users(full_name))")
     .eq("status", "qa_review")
     .order("updated_at");
   if (error) return <p className="mt-6 text-destructive">{error.message}</p>;

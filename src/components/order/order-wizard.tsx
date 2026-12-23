@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Loader2, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarCheck, CalendarX, Check, Loader2, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
+import { addDays, formatDay, formatMoment, kyivNow } from "@/lib/dates";
 import { OCCASIONS, WAX_COLORS, type CheckoutInput } from "@/lib/order-schema";
 import { cn, formatUah } from "@/lib/utils";
 
@@ -13,6 +14,17 @@ export type WizardStyle = { code: string; title: string; tool_name: string; extr
 export type WizardTemplate = { occasion: string; title: string; body: string };
 type City = { ref: string; name: string; region: string };
 type Warehouse = { ref: string; name: string };
+type Quote =
+  | { ok: false; reason: string }
+  | {
+      ok: true;
+      earliestDelivery: string;
+      desiredDate: string | null;
+      desiredFeasible: boolean | null;
+      latestOrderAt: string | null;
+      promisedDelivery: string;
+    };
+type QuoteState = { loading: boolean; data: Quote | null };
 
 const STEPS = ["Привід і папір", "Почерк", "Текст", "Отримувач", "Оплата"] as const;
 
@@ -39,6 +51,30 @@ export function OrderWizard({ partner, qrCode, media, styles, templates }: Props
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [quote, setQuote] = useState<QuoteState>({ loading: false, data: null });
+
+  // Перевірка строку: щойно відомі місто, папір і почерк, а також після зміни бажаної дати.
+  useEffect(() => {
+    if (step < 3 || !form.cityRef || !form.mediaCode || !form.styleCode) return;
+    const ctrl = new AbortController();
+    const params = new URLSearchParams({ media: form.mediaCode, style: form.styleCode, city: form.cityRef });
+    if (form.desiredDeliveryDate) params.set("date", form.desiredDeliveryDate);
+    const t = setTimeout(() => {
+      setQuote((q) => ({ ...q, loading: true }));
+      fetch(`/api/schedule/quote?${params}`, { signal: ctrl.signal })
+        .then((r) => r.json())
+        .then((d: Quote & { error?: string }) =>
+          setQuote({ loading: false, data: d.error ? { ok: false, reason: d.error } : d }),
+        )
+        .catch((e) => {
+          if (e?.name !== "AbortError") setQuote({ loading: false, data: { ok: false, reason: "Не вдалося перевірити строк" } });
+        });
+    }, 250);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [step, form.cityRef, form.mediaCode, form.styleCode, form.desiredDeliveryDate]);
 
   const set = <K extends keyof CheckoutInput>(key: K, value: CheckoutInput[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -64,6 +100,9 @@ export function OrderWizard({ partner, qrCode, media, styles, templates }: Props
       if (!/^\+380\d{9}$/.test(form.recipientPhone ?? "")) e.recipientPhone = "Телефон у форматі +380XXXXXXXXX";
       if (!form.cityRef) e.cityRef = "Оберіть місто";
       if (!form.warehouseRef) e.warehouseRef = "Оберіть відділення";
+      if (form.cityRef && quote.loading) e.desiredDeliveryDate = "Зачекайте, перевіряємо строк";
+      else if (quote.data && !quote.data.ok) e.desiredDeliveryDate = quote.data.reason;
+      else if (quote.data?.ok && quote.data.desiredFeasible === false) e.desiredDeliveryDate = "На цю дату вже не встигаємо";
     }
     if (current === 4 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.customerEmail ?? "")) {
       e.customerEmail = "Вкажіть коректний email";
@@ -228,7 +267,7 @@ export function OrderWizard({ partner, qrCode, media, styles, templates }: Props
         )}
 
         {step === 3 && (
-          <RecipientStep form={form} errors={errors} set={set} setForm={setForm} />
+          <RecipientStep form={form} errors={errors} set={set} setForm={setForm} quote={quote} />
         )}
 
         {step === 4 && (
@@ -251,6 +290,9 @@ export function OrderWizard({ partner, qrCode, media, styles, templates }: Props
               <SummaryRow label="Сургуч" value={WAX_COLORS.find((w) => w.value === form.waxSealColor)?.label} />
               <SummaryRow label="Отримувач" value={`${form.recipientName ?? ""}, ${form.cityName ?? ""}`} />
               <SummaryRow label="Доставка" value={form.warehouseName} />
+              {quote.data?.ok && (
+                <SummaryRow label="У відділенні" value={`до ${formatDay(quote.data.promisedDelivery)}`} />
+              )}
               <div className="flex items-baseline justify-between px-4 py-4">
                 <dt className="font-medium">До сплати</dt>
                 <dd className="text-lg font-semibold tabular-nums">{formatUah(total)}</dd>
@@ -318,11 +360,13 @@ function RecipientStep({
   errors,
   set,
   setForm,
+  quote,
 }: {
   form: Partial<CheckoutInput>;
   errors: Record<string, string>;
   set: <K extends keyof CheckoutInput>(key: K, value: CheckoutInput[K]) => void;
   setForm: React.Dispatch<React.SetStateAction<Partial<CheckoutInput>>>;
+  quote: QuoteState;
 }) {
   const [cityQuery, setCityQuery] = useState(form.cityName ?? "");
   const [cities, setCities] = useState<City[]>([]);
@@ -430,7 +474,88 @@ function RecipientStep({
           </div>
         </Fieldset>
       )}
+
+      {form.cityRef && <DeliveryDate form={form} set={set} quote={quote} error={errors.desiredDeliveryDate} />}
     </div>
+  );
+}
+
+function DeliveryDate({
+  form,
+  set,
+  quote,
+  error,
+}: {
+  form: Partial<CheckoutInput>;
+  set: <K extends keyof CheckoutInput>(key: K, value: CheckoutInput[K]) => void;
+  quote: QuoteState;
+  error?: string;
+}) {
+  const today = kyivNow().ymd;
+  const q = quote.data;
+  return (
+    <Fieldset legend="Коли листівка потрібна отримувачу">
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          type="date"
+          className="w-auto"
+          min={today}
+          max={addDays(today, 60)}
+          value={form.desiredDeliveryDate ?? ""}
+          onChange={(e) => set("desiredDeliveryDate", e.target.value || undefined)}
+          aria-describedby="delivery-quote"
+        />
+        {form.desiredDeliveryDate && (
+          <Button type="button" variant="ghost" size="sm" onClick={() => set("desiredDeliveryDate", undefined)}>
+            Будь-коли
+          </Button>
+        )}
+      </div>
+      <div id="delivery-quote" aria-live="polite" className="mt-3 text-sm">
+        {quote.loading && !q && (
+          <p className="flex items-center gap-2 text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" /> Перевіряємо графік каліграфа…
+          </p>
+        )}
+        {q && !q.ok && <p className="rounded-lg bg-destructive/10 px-4 py-3 text-destructive">{q.reason}</p>}
+        {q?.ok && q.desiredFeasible === true && (
+          <p className="flex gap-3 rounded-lg bg-success/10 px-4 py-3">
+            <CalendarCheck className="mt-0.5 size-4 shrink-0 text-success" />
+            <span>
+              Встигаємо: листівка буде у відділенні до {formatDay(q.promisedDelivery)}.
+              {q.latestOrderAt && <> Оформіть замовлення до {formatMoment(q.latestOrderAt)}.</>}
+            </span>
+          </p>
+        )}
+        {q?.ok && q.desiredFeasible === false && (
+          <div className="flex gap-3 rounded-lg bg-destructive/10 px-4 py-3">
+            <CalendarX className="mt-0.5 size-4 shrink-0 text-destructive" />
+            <div>
+              <p>
+                На {formatDay(q.desiredDate!)} вже не встигаємо. Найраніше листівка буде у відділенні{" "}
+                {formatDay(q.earliestDelivery)}.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                onClick={() => set("desiredDeliveryDate", q.earliestDelivery)}
+              >
+                Обрати {formatDay(q.earliestDelivery)}
+              </Button>
+            </div>
+          </div>
+        )}
+        {q?.ok && q.desiredFeasible === null && (
+          <p className="text-muted-foreground">
+            Найраніше листівка буде у відділенні {formatDay(q.earliestDelivery)}. Вкажіть дату, якщо вона потрібна до
+            конкретного дня.
+          </p>
+        )}
+        {error && !(q && !q.ok) && q?.desiredFeasible !== false && <p className="mt-2 text-destructive">{error}</p>}
+      </div>
+    </Fieldset>
   );
 }
 

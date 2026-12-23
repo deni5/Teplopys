@@ -3,6 +3,8 @@ import type { City, ShippingProvider, Warehouse } from "./types";
 /** Заглушка довідника Нової Пошти для тестового режиму (вигадані відділення). */
 const cities: City[] = [
   { ref: "mock-kyiv", name: "Київ", region: "Київська" },
+  { ref: "mock-chernihiv", name: "Чернігів", region: "Чернігівська" },
+  { ref: "mock-sumy", name: "Суми", region: "Сумська" },
   { ref: "mock-lviv", name: "Львів", region: "Львівська" },
   { ref: "mock-odesa", name: "Одеса", region: "Одеська" },
   { ref: "mock-dnipro", name: "Дніпро", region: "Дніпропетровська" },
@@ -34,11 +36,15 @@ const norm = (s: string) => s.toLocaleLowerCase("uk").replace(/['ʼ`’]/g, "").
 export const mockShipping: ShippingProvider = {
   async searchCities(query) {
     const q = norm(query);
-    if (!q) return cities.slice(0, 5);
+    if (!q) return cities.slice(0, 10);
     return cities.filter((c) => norm(c.name).startsWith(q) || norm(c.name).includes(q)).slice(0, 10);
   },
   async listWarehouses(cityRef, query = "") {
     const q = norm(query);
     return warehouses.filter((w) => w.cityRef === cityRef && (!q || norm(w.name).includes(q)));
+  },
+  // Тестове правило: у межах міста - 1 день, між містами - 2 дні.
+  async estimateTransitDays(fromCityRef, toCityRef) {
+    return fromCityRef && fromCityRef === toCityRef ? 1 : 2;
   },
 };

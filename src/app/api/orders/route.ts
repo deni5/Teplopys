@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { checkoutSchema } from "@/lib/order-schema";
+import { formatDay } from "@/lib/dates";
 import { createInvoice } from "@/lib/payments";
+import { quoteSchedule } from "@/lib/schedule";
 import { clientIp, hashToken, randomToken } from "@/lib/security";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -32,6 +34,24 @@ export async function POST(request: NextRequest) {
   }
   const d = parsed.data;
 
+  // Строк перевіряємо ще раз на сервері: графік міг змінитися, поки покупець заповнював форму.
+  const quote = await quoteSchedule({
+    mediaCode: d.mediaCode,
+    styleCode: d.styleCode,
+    cityRef: d.cityRef,
+    desiredDate: d.desiredDeliveryDate ?? null,
+  });
+  if (!quote.ok) return NextResponse.json({ error: quote.reason }, { status: 422 });
+  if (d.desiredDeliveryDate && !quote.desiredFeasible) {
+    return NextResponse.json(
+      {
+        error: `На ${formatDay(d.desiredDeliveryDate)} вже не встигаємо. Найраніше - ${formatDay(quote.earliestDelivery)}.`,
+        fieldErrors: { desiredDeliveryDate: "Оберіть пізнішу дату" },
+      },
+      { status: 422 },
+    );
+  }
+
   const statusToken = randomToken();
   const { data: created, error } = await admin.rpc("checkout_create_order", {
     p: {
@@ -54,6 +74,11 @@ export async function POST(request: NextRequest) {
       ip,
       user_agent: request.headers.get("user-agent") ?? "",
       status_token_hash: hashToken(statusToken),
+      desired_delivery_date: d.desiredDeliveryDate ?? null,
+      planned_calligrapher_id: quote.plan.calligrapherId,
+      planned_ship_date: quote.plan.shipDate,
+      promised_delivery_date: quote.plan.promisedDelivery,
+      ship_by: quote.plan.shipBy,
     },
   });
 
