@@ -4,7 +4,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import Image from "next/image";
 
 /* Межі смуг (у % висоти фото): кожна смуга приблизно один рядок листівки. */
-const BAND_EDGES = [0, 8.9, 14.7, 20.6, 26.4, 32.3, 38.1, 44, 49.8, 55.7, 61.5, 67.4, 73.2, 100];
+const BAND_EDGES = [0, 14.5, 19.9, 25.4, 30.8, 36.3, 41.8, 47.2, 52.7, 58.1, 63.6, 69.1, 74.5, 100];
 
 /**
  * Фото листівки, рядки якої проявляються зліва направо, ніби їх пишуть.
@@ -21,7 +21,7 @@ export function HeroCard({ src, label }: { src: string; label: string }) {
 
   return (
     <div
-      className="relative aspect-[4/3] -rotate-[1.5deg] overflow-hidden rounded-[3px] bg-[#e7e6e4] shadow-[0_1px_1px_rgb(29_26_51/0.08),0_24px_48px_-20px_rgb(29_26_51/0.35)]"
+      className="relative aspect-[4/3] -rotate-[1.5deg] overflow-hidden rounded-[3px] bg-[#efeeec] shadow-[0_1px_1px_rgb(29_26_51/0.08),0_24px_48px_-20px_rgb(29_26_51/0.35)]"
       role="img"
       aria-label={label}
       data-ready={ready || undefined}

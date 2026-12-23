@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { HeroCard } from "@/components/home/hero-card";
 import { formatUah } from "@/lib/utils";
 
-const HERO = "/works/advocate-day.jpg";
+const HERO = "/works/advocate-card.jpg";
 
 const steps = [
   { title: "Оберіть листівку і почерк", text: "Носій, стиль письма і привід. Ціну видно одразу, до оплати." },
@@ -123,17 +123,17 @@ function Works() {
 
       <div className="mt-14 grid gap-8 md:grid-cols-12">
         <figure className="md:col-span-7">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[3px] bg-muted">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[3px] bg-[#f6f7f8] shadow-[0_1px_1px_rgb(29_26_51/0.06),0_18px_40px_-22px_rgb(29_26_51/0.35)] ring-1 ring-foreground/5">
             <Image
-              src="/works/christmas-violet.jpg"
+              src="/works/christmas-card.jpg"
               alt="Різдвяне привітання фіолетовим чорнилом, написане українським прописом"
               fill
               sizes="(min-width: 768px) 640px, 100vw"
-              className="object-cover object-[50%_35%]"
+              className="object-cover"
             />
           </div>
           <figcaption className="mt-4 text-sm text-muted-foreground">
-            Різдвяне привітання для колективу. Фіолетове чорнило, щільний папір A6.
+            Різдвяне привітання для колективу. Фіолетове чорнило.
           </figcaption>
         </figure>
 
@@ -145,7 +145,7 @@ function Works() {
                 alt="Крупний план: рядок «Днем Святого Миколая Чудотворця», видно натиск пера і фактуру паперу"
                 fill
                 sizes="(min-width: 768px) 460px, 100vw"
-                className="origin-[38%_24%] scale-[2.4] object-cover"
+                className="origin-[46%_27%] scale-[2.3] object-cover"
               />
             </div>
             <figcaption className="mt-4 text-sm text-muted-foreground">
