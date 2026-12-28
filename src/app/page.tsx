@@ -6,6 +6,8 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { Button } from "@/components/ui/button";
 import { HeroCard } from "@/components/home/hero-card";
+import { SiteFooter, SiteHeader } from "@/components/site/chrome";
+import { CALLIGRAPHERS } from "@/lib/calligraphers-public";
 import { formatUah } from "@/lib/utils";
 
 const HERO = "/works/advocate-card.jpg";
@@ -20,11 +22,12 @@ const steps = [
 export default function Home() {
   return (
     <div className="overflow-x-clip">
-      <SiteHeader />
+      <SiteHeader home />
       <main>
         <Hero />
         <HowItWorks />
         <Works />
+        <WhoWrites />
         <WhyHandwritten />
         <Prices />
         <ForBusiness />
@@ -34,30 +37,6 @@ export default function Home() {
   );
 }
 
-function SiteHeader() {
-  return (
-    <header className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-6">
-      <Link href="/" className="font-serif text-2xl font-semibold italic tracking-tight">
-        Теплопис
-      </Link>
-      <nav aria-label="Розділи" className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
-        <a href="#how" className="hover:text-foreground">Як це працює</a>
-        <a href="#works" className="hover:text-foreground">Роботи</a>
-        <a href="#prices" className="hover:text-foreground">Ціни</a>
-        <a href="#business" className="hover:text-foreground">Для бізнесу</a>
-        <Link href="/shop" className="hover:text-foreground">Магазин</Link>
-      </nav>
-      <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/login">Увійти</Link>
-        </Button>
-        <Button asChild size="sm" className="hidden sm:inline-flex">
-          <Link href="/order">Замовити листівку</Link>
-        </Button>
-      </div>
-    </header>
-  );
-}
 
 function Hero() {
   return (
@@ -282,18 +261,27 @@ function ForBusiness() {
   );
 }
 
-function SiteFooter() {
+function WhoWrites() {
+  const c = CALLIGRAPHERS[0];
   return (
-    <footer className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-10 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
-      <p>
-        <span className="font-serif text-lg italic text-foreground">Теплопис</span>
-        <span className="ml-3">Тестовий режим: оплата не списується.</span>
-      </p>
-      <nav aria-label="Документи" className="flex flex-wrap gap-6">
-        <Link href="/offer" className="hover:text-foreground">Оферта</Link>
-        <Link href="/privacy" className="hover:text-foreground">Конфіденційність</Link>
-        <Link href="/shop" className="hover:text-foreground">Магазин</Link>
-      </nav>
-    </footer>
+    <section id="calligrapher" className="mx-auto max-w-6xl scroll-mt-8 px-6 pb-24">
+      <div className="grid items-center gap-10 border-t pt-16 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <Link href={`/calligraphers/${c.slug}`} className="group block max-w-[280px]">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[3px] bg-muted ring-1 ring-foreground/5">
+            <Image src={c.photo} alt={c.photoAlt} fill sizes="280px" className="object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
+          </div>
+        </Link>
+        <div>
+          <p className="text-sm text-muted-foreground">Хто пише ваші листівки</p>
+          <h2 className="mt-2 font-serif text-4xl font-medium md:text-5xl">{c.displayName}</h2>
+          <p className="mt-5 max-w-lg text-lg text-muted-foreground">
+            Пише листівки від руки трьома мовами: {c.languages.map((l) => l.name.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " і $1")}.
+          </p>
+          <Button asChild variant="outline" className="mt-7">
+            <Link href={`/calligraphers/${c.slug}`}>Про каліграфа</Link>
+          </Button>
+        </div>
+      </div>
+    </section>
   );
 }
