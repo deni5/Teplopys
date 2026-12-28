@@ -49,22 +49,26 @@ export function kyivToIso(ymd: string, minutes: number): string {
   return new Date(guess - offset).toISOString();
 }
 
-const dayFmt = new Intl.DateTimeFormat("uk-UA", { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" });
-const dateTimeFmt = new Intl.DateTimeFormat("uk-UA", {
-  weekday: "short",
-  day: "numeric",
-  month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: KYIV_TZ,
-});
+const fmtCache = new Map<string, Intl.DateTimeFormat>();
+function fmt(locale: string, kind: "day" | "moment") {
+  const key = `${locale}:${kind}`;
+  let f = fmtCache.get(key);
+  if (!f) {
+    f =
+      kind === "day"
+        ? new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" })
+        : new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: KYIV_TZ });
+    fmtCache.set(key, f);
+  }
+  return f;
+}
 
-/** "чт, 24 грудня" */
-export function formatDay(ymd: string): string {
-  return dayFmt.format(new Date(`${ymd}T12:00:00Z`));
+/** "чт, 24 грудня" (мова Intl, за замовчуванням українська). */
+export function formatDay(ymd: string, locale = "uk-UA"): string {
+  return fmt(locale, "day").format(new Date(`${ymd}T12:00:00Z`));
 }
 
 /** "чт, 24 грудня о 13:00" */
-export function formatMoment(iso: string): string {
-  return dateTimeFmt.format(new Date(iso));
+export function formatMoment(iso: string, locale = "uk-UA"): string {
+  return fmt(locale, "moment").format(new Date(iso));
 }

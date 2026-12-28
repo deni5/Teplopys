@@ -14,7 +14,7 @@ export type SchedulePlan = {
 };
 
 export type ScheduleQuote =
-  | { ok: false; reason: string }
+  | { ok: false; reason: string; code: "checkFailed" | "noCalligrapher" | "full" }
   | {
       ok: true;
       earliestDelivery: string;
@@ -44,10 +44,10 @@ export async function quoteSchedule({ mediaCode, styleCode, cityRef, desiredDate
   });
   if (error) {
     console.error("schedule_candidates failed", error.code, error.message);
-    return { ok: false, reason: "Не вдалося перевірити графік. Спробуйте ще раз." };
+    return { ok: false, code: "checkFailed", reason: "Не вдалося перевірити графік. Спробуйте ще раз." };
   }
   if (!data?.length) {
-    return { ok: false, reason: "Зараз немає вільного каліграфа з цим почерком і папером. Оберіть інший почерк або папір." };
+    return { ok: false, code: "noCalligrapher", reason: "Зараз немає вільного каліграфа з цим почерком і папером. Оберіть інший почерк або папір." };
   }
 
   const transits = new Map<string, number>();
@@ -111,7 +111,7 @@ export function computeQuote(
   }
 
   if (!earliestOptions.length) {
-    return { ok: false, reason: `Графік каліграфів заповнений на найближчі ${HORIZON_DAYS} днів. Напишіть нам, і ми щось придумаємо.` };
+    return { ok: false, code: "full", reason: `Графік каліграфів заповнений на найближчі ${HORIZON_DAYS} днів. Напишіть нам, і ми щось придумаємо.` };
   }
 
   const byDelivery = (a: Option, b: Option) =>

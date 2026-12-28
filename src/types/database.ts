@@ -295,6 +295,37 @@ export type Database = {
         }
         Relationships: []
       }
+      card_designs: {
+        Row: {
+          code: string
+          created_at: string
+          image_path: string
+          is_active: boolean
+          price_minor: number
+          sort_order: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          image_path: string
+          is_active?: boolean
+          price_minor?: number
+          sort_order?: number
+          title: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          image_path?: string
+          is_active?: boolean
+          price_minor?: number
+          sort_order?: number
+          title?: string
+        }
+        Relationships: []
+      }
       cart_items: {
         Row: {
           cart_id: string
@@ -1107,11 +1138,13 @@ export type Database = {
           delivery_method: string
           delivery_warehouse_name: string | null
           delivery_warehouse_ref: string | null
+          design_code: string | null
           desired_delivery_date: string | null
           external_order_id: string | null
           has_handwritten: boolean
           id: string
           is_sandbox: boolean
+          locale: string
           media_type_id: string | null
           occasion: string | null
           order_number: number
@@ -1152,11 +1185,13 @@ export type Database = {
           delivery_method?: string
           delivery_warehouse_name?: string | null
           delivery_warehouse_ref?: string | null
+          design_code?: string | null
           desired_delivery_date?: string | null
           external_order_id?: string | null
           has_handwritten?: boolean
           id?: string
           is_sandbox?: boolean
+          locale?: string
           media_type_id?: string | null
           occasion?: string | null
           order_number?: never
@@ -1196,11 +1231,13 @@ export type Database = {
           delivery_method?: string
           delivery_warehouse_name?: string | null
           delivery_warehouse_ref?: string | null
+          design_code?: string | null
           desired_delivery_date?: string | null
           external_order_id?: string | null
           has_handwritten?: boolean
           id?: string
           is_sandbox?: boolean
+          locale?: string
           media_type_id?: string | null
           occasion?: string | null
           order_number?: never
@@ -1241,6 +1278,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_design_code_fkey"
+            columns: ["design_code"]
+            isOneToOne: false
+            referencedRelation: "card_designs"
+            referencedColumns: ["code"]
           },
           {
             foreignKeyName: "orders_media_type_id_fkey"
@@ -2238,6 +2282,8 @@ export type Database = {
           delivery_method: string
           id: string
           is_sandbox: boolean
+          design_code: string
+          design_title: string
           media_code: string
           media_title: string
           occasion: string

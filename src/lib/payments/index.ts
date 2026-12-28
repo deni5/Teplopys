@@ -20,14 +20,14 @@ export async function syncPayment(provider: string, providerRef: string): Promis
   return "pending";
 }
 
-export type CreateInvoiceInput = { orderId: string; amountMinor: number; returnPath: string; description?: string };
+export type CreateInvoiceInput = { orderId: string; amountMinor: number; returnPath: string; description?: string; locale?: string };
 export type Invoice = { provider: DbPaymentProvider; providerRef: string; pageUrl: string };
 
 /**
  * Створює рахунок у поточного провайдера і запис у payments.
  * Логіка замовлення від провайдера не залежить: оплату підтверджує лише вебхук.
  */
-export async function createInvoice({ orderId, amountMinor, returnPath, description }: CreateInvoiceInput): Promise<Invoice> {
+export async function createInvoice({ orderId, amountMinor, returnPath, description, locale }: CreateInvoiceInput): Promise<Invoice> {
   const env = serverEnv();
   const admin = createSupabaseAdminClient();
 
@@ -59,7 +59,7 @@ export async function createInvoice({ orderId, amountMinor, returnPath, descript
       status: "created",
       is_test: wfpIsTest(),
       page_url: pageUrl,
-      raw_last_payload: wfpNewMeta(description ?? "Замовлення Теплопис", returnPath),
+      raw_last_payload: wfpNewMeta(description ?? "Замовлення Теплопис", returnPath, locale),
     });
     if (error) throw new Error(`Не вдалося створити платіж: ${error.message}`);
     return { provider: "wayforpay", providerRef, pageUrl };

@@ -15,6 +15,7 @@ type Order = {
   order_number: number;
   status: string;
   media_title: string | null;
+  design_title?: string | null;
   style_title: string | null;
   tool_name: string | null;
   wax_seal_color: string | null;
@@ -121,7 +122,7 @@ export function Conveyor({ order, initialPhotoUrl, initialTtn }: { order: Order;
             <div className="rounded-xl border bg-card p-8">
               <p className="text-sm text-muted-foreground">Візьміть</p>
               <ul className="mt-4 space-y-3 text-2xl font-medium">
-                <li>{order.media_title}</li>
+                <li>{order.design_title ? `${order.media_title}, дизайн «${order.design_title}»` : order.media_title}</li>
                 <li>{order.tool_name}</li>
                 <li>{wax ? `Конверт і сургуч: ${wax}` : "Конверт без сургучу"}</li>
               </ul>

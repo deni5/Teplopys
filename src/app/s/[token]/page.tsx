@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { LocaleRoot } from "@/components/site/locale-root";
+import { getDict, INTL_LOCALE, isLocale, type Dict, type Locale } from "@/i18n";
 import { formatDay } from "@/lib/dates";
 import { serverEnv } from "@/lib/env";
 import { currentDbProvider, syncPayment } from "@/lib/payments";
@@ -14,19 +16,28 @@ export const metadata: Metadata = { title: "Статус замовлення", 
 
 /** Етапи, які бачить покупець (внутрішні статуси згруповано). */
 const SHOP_STAGES = [
-  { key: "paid", label: "Оплачено", statuses: ["paid"] },
-  { key: "packed", label: "Зібрано на складі", statuses: ["ready_to_ship"] },
-  { key: "shipped", label: "Відправлено", statuses: ["shipped"] },
-  { key: "delivered", label: "Доставлено", statuses: ["delivered"] },
+  { key: "paid", statuses: ["paid"] },
+  { key: "packed", statuses: ["ready_to_ship"] },
+  { key: "shipped", statuses: ["shipped"] },
+  { key: "delivered", statuses: ["delivered"] },
 ] as const;
 
 const STAGES = [
-  { key: "paid", label: "Оплачено", statuses: ["paid", "assigned"] },
-  { key: "writing", label: "Каліграф пише", statuses: ["in_progress", "qa_review"] },
-  { key: "ready", label: "Листівка готова", statuses: ["photo_ready", "ready_to_ship"] },
-  { key: "shipped", label: "Відправлено", statuses: ["shipped"] },
-  { key: "delivered", label: "Доставлено", statuses: ["delivered"] },
+  { key: "paid", statuses: ["paid", "assigned"] },
+  { key: "writing", statuses: ["in_progress", "qa_review"] },
+  { key: "ready", statuses: ["photo_ready", "ready_to_ship"] },
+  { key: "shipped", statuses: ["shipped"] },
+  { key: "delivered", statuses: ["delivered"] },
 ] as const;
+
+/** Назви носія і почерку приходять українською; шукаємо код за українською назвою і беремо переклад. */
+function localTitle(t: Dict, kind: "media" | "styles", ukTitle: string | null) {
+  if (!ukTitle) return "";
+  const uk = getDict("uk").catalog[kind] as Record<string, { title: string }>;
+  const code = Object.keys(uk).find((k) => uk[k].title === ukTitle);
+  const local = t.catalog[kind] as Record<string, { title: string }>;
+  return code ? (local[code]?.title ?? ukTitle) : ukTitle;
+}
 
 const ORDER = ["new", "awaiting_text", "paid", "assigned", "in_progress", "qa_review", "photo_ready", "ready_to_ship", "shipped", "delivered"];
 
@@ -45,48 +56,54 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
   const admin = createSupabaseAdminClient();
   const tokenHash = hashToken(token);
   await reconcilePendingPayment(tokenHash);
-  const [{ data }, { data: payUrl }, { data: items }, { data: sched }] = await Promise.all([
+  const [{ data }, { data: payUrl }, { data: items }, { data: sched }, { data: extra }] = await Promise.all([
     admin.rpc("order_status_by_token", { p_token_hash: tokenHash }),
     admin.rpc("order_pending_pay_url", { p_token_hash: tokenHash }),
     admin.rpc("order_items_by_token", { p_token_hash: tokenHash }),
     admin.rpc("order_schedule_by_token", { p_token_hash: tokenHash }),
+    admin.from("orders").select("locale, design_code").eq("status_token_hash", tokenHash).maybeSingle(),
   ]);
+  const locale: Locale = isLocale(extra?.locale) ? extra.locale : "uk";
+  const t = getDict(locale);
+  const st = t.status;
+  const intl = INTL_LOCALE[locale];
   const schedule = sched?.[0];
   const order = data?.[0];
   if (!order) notFound();
   const isShop = !order.media_title && (items?.length ?? 0) > 0;
-  const stages: readonly { key: string; label: string; statuses: readonly string[] }[] = isShop ? SHOP_STAGES : STAGES;
+  const stages: readonly { key: string; statuses: readonly string[] }[] = isShop ? SHOP_STAGES : STAGES;
 
   const cancelled = order.status === "cancelled";
   const unpaid = order.payment_status === "pending" && !cancelled;
   const currentIndex = ORDER.indexOf(order.status);
   const fmtDate = (iso: string) =>
-    new Intl.DateTimeFormat("uk-UA", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Kyiv" }).format(new Date(iso));
+    new Intl.DateTimeFormat(intl, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Kyiv" }).format(new Date(iso));
 
   return (
+    <LocaleRoot locale={locale}>
     <main className="mx-auto min-h-dvh max-w-md px-5 py-8">
-      <p className="font-serif text-lg italic">Теплопис</p>
+      <p className="font-serif text-lg italic">{t.common.brand}</p>
 
       <div className="mt-10">
-        <p className="text-sm text-muted-foreground">{order.partner_name ?? (isShop ? "Магазин Теплопису" : "Рукописна листівка")}</p>
-        <h1 className="mt-1 font-serif text-3xl">Замовлення №{order.order_number}</h1>
+        <p className="text-sm text-muted-foreground">{order.partner_name ?? (isShop ? st.shop : st.handwritten)}</p>
+        <h1 className="mt-1 font-serif text-3xl">{st.order(order.order_number)}</h1>
         <div className="mt-3 flex flex-wrap gap-2">
           {cancelled ? (
-            <Badge variant="destructive">Скасовано</Badge>
+            <Badge variant="destructive">{st.cancelled}</Badge>
           ) : unpaid ? (
-            <Badge variant="warning">Очікує оплати</Badge>
+            <Badge variant="warning">{st.awaitingPay}</Badge>
           ) : order.status === "awaiting_text" ? (
-            <Badge variant="warning">Очікуємо текст</Badge>
+            <Badge variant="warning">{st.awaitingText}</Badge>
           ) : (
-            <Badge variant="success">Оплачено</Badge>
+            <Badge variant="success">{st.paid}</Badge>
           )}
         </div>
         {schedule?.promised_delivery_date && !cancelled && order.status !== "delivered" && (
           <p className="mt-4 text-sm">
-            Листівка буде у відділенні Нової Пошти до{" "}
-            <span className="font-medium">{formatDay(schedule.promised_delivery_date)}</span>
+            {st.promised}{" "}
+            <span className="font-medium">{formatDay(schedule.promised_delivery_date, intl)}</span>
             {schedule.desired_delivery_date && (
-              <span className="text-muted-foreground">, ви просили до {formatDay(schedule.desired_delivery_date)}</span>
+              <span className="text-muted-foreground">{st.asked(formatDay(schedule.desired_delivery_date, intl))}</span>
             )}
             .
           </p>
@@ -95,10 +112,10 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
 
       {unpaid && (
         <div className="mt-8 rounded-xl border bg-card p-5 text-sm">
-          <p>Оплата ще не надійшла. Якщо ви вже оплатили, оновіть сторінку за хвилину.</p>
+          <p>{st.notPaid}</p>
           {payUrl && (
             <a href={payUrl} className="mt-3 inline-block font-medium underline underline-offset-4">
-              Перейти до оплати
+              {st.goPay}
             </a>
           )}
         </div>
@@ -114,7 +131,7 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
             return (
               <li key={stage.key} className="relative flex gap-4 pb-8 last:pb-0">
                 {i < stages.length - 1 && (
-                  <span className={cn("absolute left-[11px] top-7 h-[calc(100%-1.75rem)] w-px", done ? "bg-foreground" : "bg-border")} />
+                  <span className={cn("absolute start-[11px] top-7 h-[calc(100%-1.75rem)] w-px", done ? "bg-foreground" : "bg-border")} />
                 )}
                 <span
                   className={cn(
@@ -126,11 +143,11 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
                   {done && <Check className="size-3.5" strokeWidth={3} />}
                 </span>
                 <div>
-                  <p className={cn("font-medium", !done && "text-muted-foreground")}>{stage.label}</p>
+                  <p className={cn("font-medium", !done && "text-muted-foreground")}>{st.stages[stage.key]}</p>
                   {reached && <p className="text-sm text-muted-foreground">{fmtDate(reached.at)}</p>}
                   {stage.key === "shipped" && order.ttn_number && (
                     <p className="mt-1 text-sm">
-                      ТТН <span className="font-mono">{order.ttn_number}</span>
+                      {st.ttn} <span className="font-mono">{order.ttn_number}</span>
                     </p>
                   )}
                 </div>
@@ -154,16 +171,18 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
       )}
 
       <dl className="mt-4 divide-y rounded-xl border bg-card text-sm">
-        {!isShop && <Row label="Листівка" value={`${order.media_title ?? ""}, ${order.style_title ?? ""}`} />}
-        <Row label="Отримувач" value={[order.recipient_first_name, order.city_name].filter(Boolean).join(", ")} />
-        <Row label="Сума" value={formatUah(order.total_minor)} />
-        <Row label="Оформлено" value={fmtDate(order.created_at)} />
+        {!isShop && <Row label={st.card} value={`${localTitle(t, "media", order.media_title)}, ${localTitle(t, "styles", order.style_title)}`} />}
+        {!isShop && extra?.design_code && <Row label={st.design} value={t.catalog.designs[extra.design_code] ?? extra.design_code} />}
+        <Row label={st.recipient} value={[order.recipient_first_name, order.city_name].filter(Boolean).join(", ")} />
+        <Row label={st.sum} value={formatUah(order.total_minor)} />
+        <Row label={st.created} value={fmtDate(order.created_at)} />
       </dl>
 
       <p className="mt-8 text-xs text-muted-foreground">
-        Збережіть це посилання: за ним можна стежити за замовленням без реєстрації.
+        {st.keepLink}
       </p>
     </main>
+    </LocaleRoot>
   );
 }
 
@@ -171,7 +190,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-4 px-4 py-3">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right">{value || "-"}</dd>
+      <dd className="text-end">{value || "-"}</dd>
     </div>
   );
 }

@@ -6,6 +6,8 @@ export const checkoutSchema = z.object({
   qrCode: z.string().regex(/^[A-Za-z0-9]{4,16}$/).optional(),
   occasion: z.enum(["birthday", "anniversary", "thanks", "love", "congrats", "other"]),
   mediaCode: z.string().min(2).max(50),
+  designCode: z.string().regex(/^[a-z0-9-]{2,40}$/).optional(),
+  locale: z.enum(["uk", "ru", "he", "de", "en", "fr"]).default("uk"),
   styleCode: z.string().min(2).max(50),
   waxSealColor: z.enum(["gold", "red", "emerald", "navy", "none"]),
   cardText: z

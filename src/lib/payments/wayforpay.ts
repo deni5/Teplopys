@@ -54,10 +54,19 @@ export function wfpAmount(minor: number) {
 }
 
 /** Дані, збережені під час створення платежу: з них сторінка оплати будує ту саму підписану форму. */
-export type WfpPaymentMeta = { kind: "wfp_meta"; orderDate: number; productName: string; returnPath: string };
+export type WfpPaymentMeta = { kind: "wfp_meta"; orderDate: number; productName: string; returnPath: string; language?: string };
 
-export function wfpNewMeta(productName: string, returnPath: string): WfpPaymentMeta {
-  return { kind: "wfp_meta", orderDate: Math.floor(Date.now() / 1000), productName: productName.slice(0, 200), returnPath };
+/** Мова сторінки оплати WayForPay: UA, RU або EN. */
+const WFP_LANG: Record<string, string> = { uk: "UA", ru: "RU" };
+
+export function wfpNewMeta(productName: string, returnPath: string, locale = "uk"): WfpPaymentMeta {
+  return {
+    kind: "wfp_meta",
+    orderDate: Math.floor(Date.now() / 1000),
+    productName: productName.slice(0, 200),
+    returnPath,
+    language: WFP_LANG[locale] ?? "EN",
+  };
 }
 
 /** Поля форми Purchase для відправки на сторінку оплати WayForPay. */
@@ -77,7 +86,7 @@ export function wfpPurchaseForm(orderReference: string, amountMinor: number, met
     "productPrice[]": amount,
     "productCount[]": "1",
     orderTimeout: String(ORDER_TIMEOUT_SECONDS),
-    language: "UA",
+    language: meta.language ?? "UA",
     returnUrl: `${c.base}/api/payments/wayforpay/return?to=${encodeURIComponent(meta.returnPath)}`,
     serviceUrl: `${c.base}/api/webhooks/payment/wayforpay`,
   };

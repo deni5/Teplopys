@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     p_window_seconds: 60,
     p_max: 60,
   });
-  if (allowed === false) return NextResponse.json({ error: "Забагато запитів. Зачекайте хвилину." }, { status: 429 });
+  if (allowed === false) return NextResponse.json({ error: "Забагато запитів. Зачекайте хвилину.", code: "tooMany" }, { status: 429 });
 
   const q = parsed.data;
   const quote = await quoteSchedule({ mediaCode: q.media, styleCode: q.style, cityRef: q.city, desiredDate: q.date });

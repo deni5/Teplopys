@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { checkoutSchema } from "@/lib/order-schema";
+import { getDict } from "@/i18n";
 import { formatDay } from "@/lib/dates";
 import { createInvoice } from "@/lib/payments";
 import { quoteSchedule } from "@/lib/schedule";
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
     p_max: 10,
   });
   if (allowed === false) {
-    return NextResponse.json({ error: "Забагато спроб. Спробуйте за кілька хвилин." }, { status: 429 });
+    return NextResponse.json({ error: "Забагато спроб. Спробуйте за кілька хвилин.", code: "tooMany" }, { status: 429 });
   }
 
   let body: unknown;
@@ -41,11 +42,12 @@ export async function POST(request: NextRequest) {
     cityRef: d.cityRef,
     desiredDate: d.desiredDeliveryDate ?? null,
   });
-  if (!quote.ok) return NextResponse.json({ error: quote.reason }, { status: 422 });
+  if (!quote.ok) return NextResponse.json({ error: quote.reason, code: quote.code }, { status: 422 });
   if (d.desiredDeliveryDate && !quote.desiredFeasible) {
     return NextResponse.json(
       {
         error: `На ${formatDay(d.desiredDeliveryDate)} вже не встигаємо. Найраніше - ${formatDay(quote.earliestDelivery)}.`,
+        code: "late",
         fieldErrors: { desiredDeliveryDate: "Оберіть пізнішу дату" },
       },
       { status: 422 },
@@ -59,6 +61,8 @@ export async function POST(request: NextRequest) {
       qr_code: d.qrCode ?? null,
       occasion: d.occasion,
       media_code: d.mediaCode,
+      design_code: d.designCode && d.mediaCode.endsWith("_a6") ? d.designCode : null,
+      locale: d.locale,
       style_code: d.styleCode,
       wax_seal_color: d.waxSealColor === "none" ? null : d.waxSealColor,
       card_text: d.cardText,
@@ -94,7 +98,7 @@ export async function POST(request: NextRequest) {
 
   const order = created[0];
   const statusPath = `/s/${statusToken}`;
-  const invoice = await createInvoice({ orderId: order.order_id, amountMinor: order.total_minor, returnPath: statusPath, description: `Теплопис, замовлення №${order.order_number}. Рукописна листівка` });
+  const invoice = await createInvoice({ orderId: order.order_id, amountMinor: order.total_minor, returnPath: statusPath, locale: d.locale, description: `${getDict(d.locale).common.brand}. ${getDict(d.locale).status.order(order.order_number)}. ${getDict(d.locale).status.handwritten}` });
 
   return NextResponse.json({
     orderNumber: order.order_number,
