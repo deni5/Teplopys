@@ -2079,6 +2079,69 @@ export type Database = {
           },
         ]
       }
+      telegram_link_codes: {
+        Row: {
+          code_hash: string
+          created_by: string | null
+          expires_at: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          created_by?: string | null
+          expires_at: string
+          used_at?: string | null
+        }
+        Update: {
+          code_hash?: string
+          created_by?: string | null
+          expires_at?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_link_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "app_users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_subscribers: {
+        Row: {
+          chat_id: number
+          display_name: string | null
+          is_active: boolean
+          linked_at: string
+          linked_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id: number
+          display_name?: string | null
+          is_active?: boolean
+          linked_at?: string
+          linked_by?: string | null
+        }
+        Update: {
+          chat_id?: number
+          display_name?: string | null
+          is_active?: boolean
+          linked_at?: string
+          linked_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_subscribers_linked_by_fkey"
+            columns: ["linked_by"]
+            isOneToOne: false
+            referencedRelation: "app_users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       text_templates: {
         Row: {
           body: string
@@ -2280,10 +2343,10 @@ export type Database = {
           card_text: string
           delivery_city_name: string
           delivery_method: string
-          id: string
-          is_sandbox: boolean
           design_code: string
           design_title: string
+          id: string
+          is_sandbox: boolean
           media_code: string
           media_title: string
           occasion: string

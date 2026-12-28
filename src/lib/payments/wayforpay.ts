@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { serverEnv, WAYFORPAY_TEST_MERCHANT } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { SyncResult } from "@/lib/payments/types";
+import { scheduleNotificationForPayment } from "@/lib/notify/telegram";
 
 /**
  * Інтернет-еквайринг WayForPay. Документація: https://wiki.wayforpay.com
@@ -187,8 +188,9 @@ export async function wfpSyncPayment(orderReference: string): Promise<SyncResult
       console.error("wayforpay amount mismatch", orderReference, st.amount, payment.amount_minor);
       return "amount_mismatch";
     }
-    const { error } = await admin.rpc("record_payment_success", { p_provider: "wayforpay", p_provider_ref: orderReference, p_payload: payload });
+    const { data: res, error } = await admin.rpc("record_payment_success", { p_provider: "wayforpay", p_provider_ref: orderReference, p_payload: payload });
     if (error) throw new Error(`record_payment_success: ${error.message}`);
+    if (res === "processed") await scheduleNotificationForPayment("wayforpay", orderReference);
     return "paid";
   }
 

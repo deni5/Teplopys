@@ -2,6 +2,7 @@ import "server-only";
 import { serverEnv } from "@/lib/env";
 import { hmacSha256Hex, safeEqualHex } from "@/lib/security";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { scheduleNotificationForPayment } from "@/lib/notify/telegram";
 
 export type MockWebhookPayload = {
   provider_ref: string;
@@ -66,6 +67,7 @@ export async function handleMockWebhook(raw: string, signature: string): Promise
     // 5xx: провайдер повторить спробу; повтор безпечний завдяки ідемпотентності.
     return { httpStatus: error.code === "P0002" ? 404 : 500, body: { error: "processing failed" } };
   }
+  if (payload.status === "success" && data === "processed") await scheduleNotificationForPayment("mock", payload.provider_ref);
   return { httpStatus: 200, body: { result: data } };
 }
 

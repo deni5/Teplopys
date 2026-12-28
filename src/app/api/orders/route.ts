@@ -3,6 +3,7 @@ import { checkoutSchema } from "@/lib/order-schema";
 import { getDict } from "@/i18n";
 import { formatDay } from "@/lib/dates";
 import { createInvoice } from "@/lib/payments";
+import { scheduleOrderNotification } from "@/lib/notify/telegram";
 import { quoteSchedule } from "@/lib/schedule";
 import { clientIp, hashToken, randomToken } from "@/lib/security";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -97,6 +98,7 @@ export async function POST(request: NextRequest) {
   }
 
   const order = created[0];
+  scheduleOrderNotification(order.order_id, "created");
   const statusPath = `/s/${statusToken}`;
   const invoice = await createInvoice({ orderId: order.order_id, amountMinor: order.total_minor, returnPath: statusPath, locale: d.locale, description: `${getDict(d.locale).common.brand}. ${getDict(d.locale).status.order(order.order_number)}. ${getDict(d.locale).status.handwritten}` });
 

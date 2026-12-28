@@ -3,6 +3,7 @@ import { createVerify } from "node:crypto";
 import { serverEnv } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { SyncResult } from "@/lib/payments/types";
+import { scheduleNotificationForPayment } from "@/lib/notify/telegram";
 
 /**
  * Інтернет-еквайринг monobank (plata by mono).
@@ -150,8 +151,9 @@ export async function monoSyncInvoice(invoiceId: string): Promise<SyncResult> {
       console.error("monobank amount mismatch", invoiceId, paid, payment.amount_minor);
       return "amount_mismatch";
     }
-    const { error } = await admin.rpc("record_payment_success", { p_provider: provider, p_provider_ref: invoiceId, p_payload: payload });
+    const { data: res, error } = await admin.rpc("record_payment_success", { p_provider: provider, p_provider_ref: invoiceId, p_payload: payload });
     if (error) throw new Error(`record_payment_success: ${error.message}`);
+    if (res === "processed") await scheduleNotificationForPayment(provider, invoiceId);
     return "paid";
   }
 
