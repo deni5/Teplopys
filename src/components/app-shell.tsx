@@ -19,7 +19,7 @@ export function AppShell({
 }) {
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur print:hidden">
         <div className={`mx-auto flex h-14 items-center gap-6 px-5 ${wide ? "max-w-6xl" : "max-w-3xl"}`}>
           <Link href="/" className="font-serif text-lg italic">
             Теплопис

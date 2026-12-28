@@ -26,6 +26,7 @@ async function Guard({ children }: { children: React.ReactNode }) {
         { href: "/admin/shop", label: "Магазин" },
         { href: "/admin/calligraphers", label: "Каліграфи" },
         { href: "/admin/partners", label: "Партнери" },
+        { href: "/admin/partners/qr", label: "QR-коди" },
       ]}
     >
       {children}

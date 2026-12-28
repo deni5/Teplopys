@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { PartnerStatusForm } from "@/components/admin/small-forms";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -9,7 +10,10 @@ export default function PartnersPage() {
     <>
       <h1 className="text-2xl font-semibold">Партнери</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Нові партнери стартують у тестовому режимі: їхні замовлення не передаються каліграфам. Статус «Активний» вмикає бойовий режим.
+        Нові партнери стартують у тестовому режимі: їхні замовлення не передаються каліграфам. Статус «Активний» вмикає бойовий режим.{" "}
+        <Link href="/admin/partners/qr" className="underline underline-offset-4">
+          QR-коди всіх партнерів
+        </Link>
       </p>
       <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-xl bg-muted" />}>
         <List />
