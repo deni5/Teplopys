@@ -64,6 +64,6 @@ export async function POST(request: NextRequest) {
 
   const order = data[0];
   const statusPath = `/s/${statusToken}`;
-  const invoice = await createInvoice({ orderId: order.order_id, amountMinor: order.total_minor, returnPath: statusPath });
+  const invoice = await createInvoice({ orderId: order.order_id, amountMinor: order.total_minor, returnPath: statusPath, description: `Теплопис, замовлення №${order.order_number}. Магазин` });
   return NextResponse.json({ orderNumber: order.order_number, payUrl: invoice.pageUrl, statusUrl: statusPath });
 }

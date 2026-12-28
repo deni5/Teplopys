@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatDay } from "@/lib/dates";
+import { serverEnv } from "@/lib/env";
+import { currentDbProvider, syncPayment } from "@/lib/payments";
 import { hashToken } from "@/lib/security";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { cn, formatUah } from "@/lib/utils";
@@ -42,6 +44,7 @@ async function OrderStatus({ params }: PageProps<"/s/[token]">) {
 
   const admin = createSupabaseAdminClient();
   const tokenHash = hashToken(token);
+  await reconcilePendingPayment(tokenHash);
   const [{ data }, { data: payUrl }, { data: items }, { data: sched }] = await Promise.all([
     admin.rpc("order_status_by_token", { p_token_hash: tokenHash }),
     admin.rpc("order_pending_pay_url", { p_token_hash: tokenHash }),
@@ -171,4 +174,28 @@ function Row({ label, value }: { label: string; value: string }) {
       <dd className="text-right">{value || "-"}</dd>
     </div>
   );
+}
+
+/**
+ * Якщо вебхук ще не дійшов, звіряє статус неоплаченого платежу з провайдером напряму.
+ * Помилка звірки не заважає показати сторінку.
+ */
+async function reconcilePendingPayment(tokenHash: string) {
+  if (serverEnv().PAYMENT_PROVIDER === "mock") return;
+  const provider = currentDbProvider();
+  try {
+    const admin = createSupabaseAdminClient();
+    const { data } = await admin
+      .from("payments")
+      .select("provider_ref, orders!inner(status_token_hash)")
+      .eq("provider", provider)
+      .in("status", ["created", "processing"])
+      .eq("orders.status_token_hash", tokenHash)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    const ref = data?.[0]?.provider_ref;
+    if (ref) await syncPayment(provider, ref);
+  } catch (e) {
+    console.error("payment reconcile failed", e instanceof Error ? e.message : e);
+  }
 }

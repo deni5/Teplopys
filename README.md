@@ -126,3 +126,29 @@ ipconfig getifaddr en0        # IP-адреса Mac, наприклад 192.168.
 - `.env*` не комітиться; секрети - лише в `.env.local` і Vercel Environment Variables.
 - `SUPABASE_SECRET_KEY` - лише на сервері (`src/lib/supabase/admin.ts`).
 - У production застосунок не стартує з `PAYMENT_PROVIDER=mock` або заглушками доставки й фіскалізації (`src/lib/env.ts`).
+
+## Оплата
+
+Провайдер задається змінною `PAYMENT_PROVIDER`:
+
+| Значення | Що відбувається |
+| --- | --- |
+| `mock` | Вбудована тестова сторінка оплати `/pay/test/...` |
+| `wayforpay` | Сторінка оплати WayForPay. З магазином `test_merch_n1` - тестові платежі, з власним магазином ФОП - справжні |
+| `monobank_test` / `monobank` | Запасний варіант: plata by mono (тестовий або бойовий токен) |
+
+### WayForPay (`src/lib/payments/wayforpay.ts`)
+
+Змінні: `WAYFORPAY_MERCHANT_ACCOUNT`, `WAYFORPAY_SECRET_KEY`, `APP_BASE_URL`. Для тестів WayForPay публікує тестовий магазин `test_merch_n1` і його ключ у своїй документації (wiki.wayforpay.com); бойовий ключ задається лише у змінних середовища Vercel і ніколи не потрапляє в git чи повідомлення.
+
+- `/pay/wfp/<ref>` відправляє підписану (HMAC-MD5) форму Purchase на secure.wayforpay.com; час на оплату 30 хвилин;
+- покупець повертається через `/api/payments/wayforpay/return` (WayForPay повертає методом POST, маршрут переадресовує на сторінку статусу);
+- сповіщення `/api/webhooks/payment/wayforpay`: перевірка підпису, звірка статусу запитом CHECK_STATUS, перевірка суми, підписана відповідь `accept`;
+- відмова картки не остаточна (покупець може спробувати іншу картку), остаточна невдача - лише закінчення часу;
+- сторінка статусу замовлення сама звіряє неоплачений платіж, якщо сповіщення не дійшло.
+
+Тестові картки: 4111 1111 1111 1111 або 5454 5454 5454 5454, будь-яка майбутня дата і CVV.
+
+### monobank (`src/lib/payments/monobank.ts`)
+
+Змінна `MONOBANK_TOKEN`. Рахунок на 30 хвилин, вебхук `/api/webhooks/payment/monobank` з перевіркою підпису `X-Sign` (ECDSA), статус звіряється запитом до API.
