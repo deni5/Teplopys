@@ -102,39 +102,37 @@ function Works() {
 
       <div className="mt-14 grid gap-8 md:grid-cols-12">
         <figure className="md:col-span-7">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[3px] bg-[#f6f7f8] shadow-[0_1px_1px_rgb(29_26_51/0.06),0_18px_40px_-22px_rgb(29_26_51/0.35)] ring-1 ring-foreground/5">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[3px] bg-muted shadow-[0_1px_1px_rgb(29_26_51/0.06),0_18px_40px_-22px_rgb(29_26_51/0.35)] ring-1 ring-foreground/5">
             <Image
-              src="/works/christmas-card.jpg"
-              alt="Різдвяне привітання фіолетовим чорнилом, написане українським прописом"
+              src="/works/alisa-work-2.jpg"
+              alt="Рецепт, написаний від руки рівним похилим почерком на пожовклій картці"
               fill
               sizes="(min-width: 768px) 640px, 100vw"
               className="object-cover"
             />
           </div>
-          <figcaption className="mt-4 text-sm text-muted-foreground">
-            Різдвяне привітання для колективу. Фіолетове чорнило.
-          </figcaption>
+          <figcaption className="mt-4 text-sm text-muted-foreground">Рецепт на картці. Синє чорнило, рівний похилий почерк.</figcaption>
         </figure>
 
         <div className="grid content-start gap-8 md:col-span-5">
           <figure>
             <div className="relative aspect-square overflow-hidden rounded-[3px] bg-muted">
               <Image
-                src={HERO}
-                alt="Крупний план: рядок «Днем Святого Миколая Чудотворця», видно натиск пера і фактуру паперу"
+                src="/works/alisa-work-1.jpg"
+                alt="Крупний план рукописного рецепта: видно натиск пера і нахил літер"
                 fill
                 sizes="(min-width: 768px) 460px, 100vw"
-                className="origin-[46%_27%] scale-[2.3] object-cover"
+                className="origin-[40%_55%] scale-[1.6] object-cover"
               />
             </div>
-            <figcaption className="mt-4 text-sm text-muted-foreground">
-              Зблизька видно натиск пера і фактуру акварельного паперу.
-            </figcaption>
+            <figcaption className="mt-4 text-sm text-muted-foreground">Зблизька видно натиск пера і нахил кожної літери.</figcaption>
           </figure>
-          <blockquote className="border-l-2 border-accent pl-5 font-serif text-2xl leading-snug italic">
-            «Бажаємо Вам творчої та професійної наснаги, міцного здоровʼя, родинного затишку»
-            <footer className="mt-3 font-sans text-sm not-italic text-muted-foreground">Рядок із замовлення на День адвокатури</footer>
-          </blockquote>
+          <div className="border-l-2 border-accent pl-5">
+            <p className="font-serif text-2xl leading-snug italic">Рецепти й записи, написані рукою Аліси Віровець. Тим самим почерком вона пише ваші листівки.</p>
+            <Link href={`/calligraphers/${CALLIGRAPHERS[0].slug}`} className="mt-3 inline-block text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
+              Усі роботи каліграфа
+            </Link>
+          </div>
         </div>
       </div>
     </section>
