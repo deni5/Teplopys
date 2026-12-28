@@ -43,6 +43,22 @@ export async function POST(request: NextRequest) {
 
   if (text.startsWith("/start")) {
     const code = text.split(/\s+/)[1] ?? "";
+    const from = update.message?.from;
+    const name = [from?.first_name, from?.username ? `@${from.username}` : null].filter(Boolean).join(" ").slice(0, 120) || null;
+
+    // Власники з переліку TELEGRAM_NOTIFY_USERNAMES підключаються без коду.
+    const allowed = (env.TELEGRAM_NOTIFY_USERNAMES ?? "")
+      .split(",")
+      .map((u) => u.trim().replace(/^@/, "").toLowerCase())
+      .filter(Boolean);
+    if (!code && from?.username && allowed.includes(from.username.toLowerCase())) {
+      await admin
+        .from("telegram_subscribers")
+        .upsert({ chat_id: chatId, display_name: name, is_active: true, linked_at: new Date().toISOString() });
+      await reply("Готово. Сюди надходитимуть повідомлення про кожне нове й оплачене замовлення Теплопису. Щоб вимкнути, надішліть /stop.");
+      return NextResponse.json({ ok: true });
+    }
+
     if (!/^[A-Za-z0-9_-]{16,64}$/.test(code)) {
       await reply("Щоб отримувати сповіщення про замовлення, відкрийте посилання підключення з адмінки Теплопису.");
       return NextResponse.json({ ok: true });
@@ -59,8 +75,6 @@ export async function POST(request: NextRequest) {
       await reply("Посилання застаріло або вже використане. Створіть нове в адмінці Теплопису.");
       return NextResponse.json({ ok: true });
     }
-    const from = update.message?.from;
-    const name = [from?.first_name, from?.username ? `@${from.username}` : null].filter(Boolean).join(" ").slice(0, 120) || null;
     await admin
       .from("telegram_subscribers")
       .upsert({ chat_id: chatId, display_name: name, linked_by: link.created_by, is_active: true, linked_at: new Date().toISOString() });

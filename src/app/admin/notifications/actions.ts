@@ -29,7 +29,7 @@ export async function createTelegramLink(): Promise<LinkResult> {
     url: `${env.APP_BASE_URL.replace(/\/$/, "")}/api/telegram/webhook`,
     secret_token: env.TELEGRAM_WEBHOOK_SECRET,
     allowed_updates: ["message"],
-    drop_pending_updates: true,
+    drop_pending_updates: false,
   });
   if (!hook.ok) return { ok: false, message: `Не вдалося налаштувати бота: ${hook.description ?? "невідома помилка"}` };
 

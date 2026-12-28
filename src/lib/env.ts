@@ -28,6 +28,8 @@ const serverSchema = z
     SMS_PROVIDER: z.enum(["log", "turbosms", "alphasms"]).default("log"),
     TELEGRAM_BOT_TOKEN: z.string().optional(),
     TELEGRAM_WEBHOOK_SECRET: z.string().optional(),
+    /** Ніки Telegram (без @, через кому), яким бот вмикає сповіщення просто за командою /start. */
+    TELEGRAM_NOTIFY_USERNAMES: z.string().optional(),
     TELEGRAM_GATEWAY_TOKEN: z.string().optional(),
     VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
     /** test - тестове розгортання із заглушками; live (за замовчуванням) - лише реальні провайдери в production. */
