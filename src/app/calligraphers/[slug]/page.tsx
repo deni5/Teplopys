@@ -20,8 +20,10 @@ export async function generateMetadata({ params }: PageProps<"/calligraphers/[sl
 }
 
 const WORKS = [
-  { src: "/works/christmas-card.jpg", alt: "Різдвяне привітання фіолетовим чорнилом, український пропис", caption: "Різдвяне привітання для колективу", ratio: "aspect-[4/5]" },
-  { src: "/works/advocate-card.jpg", alt: "Привітання з Днем адвокатури, написане від руки", caption: "Привітання з Днем адвокатури", ratio: "aspect-[4/3]" },
+  { src: "/works/alisa-work-1.jpg", alt: "Рецепт, написаний від руки синім чорнилом на старій картці", caption: "Рецепт на картці" },
+  { src: "/works/alisa-work-2.jpg", alt: "Інший рецепт на пожовклій картці, рівний похилий почерк", caption: "Рецепт на картці" },
+  { src: "/works/alisa-work-3.jpg", alt: "Сторінка зошита в лінійку із записами від руки", caption: "Записи в зошиті" },
+  { src: "/works/alisa-work-4.jpg", alt: "Сторінка зошита: рецепт, записаний поверх розлініювання", caption: "Записи в зошиті" },
 ];
 
 export default async function CalligrapherPage({ params }: PageProps<"/calligraphers/[slug]">) {
@@ -77,11 +79,12 @@ export default async function CalligrapherPage({ params }: PageProps<"/calligrap
 
         <section aria-labelledby="works" className="mx-auto max-w-6xl px-6 py-20">
           <h2 id="works" className="font-serif text-3xl font-medium">Роботи</h2>
-          <div className="mt-10 grid items-start gap-8 md:grid-cols-2">
+          <p className="mt-2 max-w-lg text-muted-foreground">Рецепти й записи, написані рукою {c.firstNameGen}.</p>
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {WORKS.map((w) => (
               <figure key={w.src}>
-                <div className={`relative ${w.ratio} overflow-hidden rounded-[3px] bg-[#f6f7f8] ring-1 ring-foreground/5`}>
-                  <Image src={w.src} alt={w.alt} fill sizes="(min-width: 768px) 560px, 100vw" className="object-cover" />
+                <div className="relative aspect-[3/4] overflow-hidden rounded-[3px] bg-muted ring-1 ring-foreground/5">
+                  <Image src={w.src} alt={w.alt} fill sizes="(min-width: 1024px) 270px, (min-width: 640px) 45vw, 100vw" className="object-cover" />
                 </div>
                 <figcaption className="mt-3 text-sm text-muted-foreground">{w.caption}</figcaption>
               </figure>

@@ -7,6 +7,8 @@ export type PublicCalligrapher = {
   fullName: string;
   displayName: string;
   firstName: string;
+  /** Родовий відмінок імені: «рукою Аліси». */
+  firstNameGen: string;
   photo: string;
   photoAlt: string;
   languages: { name: string; sample: string; lang: string }[];
@@ -18,6 +20,7 @@ export const CALLIGRAPHERS: PublicCalligrapher[] = [
     fullName: "Віровець Аліса Мойсеївна",
     displayName: "Аліса Віровець",
     firstName: "Аліса",
+    firstNameGen: "Аліси",
     photo: "/works/alisa-virovets.jpg",
     photoAlt: "Портрет каліграфа Аліси Віровець, чорно-біле фото",
     languages: [
