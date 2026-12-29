@@ -443,6 +443,40 @@ export type Database = {
         }
         Relationships: []
       }
+      contact_messages: {
+        Row: {
+          contact: string
+          created_at: string
+          id: string
+          ip_hash: string | null
+          locale: string
+          message: string
+          name: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact: string
+          created_at?: string
+          id?: string
+          ip_hash?: string | null
+          locale?: string
+          message: string
+          name: string
+          status?: string
+        }
+        Update: {
+          contact?: string
+          created_at?: string
+          id?: string
+          ip_hash?: string | null
+          locale?: string
+          message?: string
+          name?: string
+          status?: string
+        }
+        Relationships: []
+      }
       customer_consents: {
         Row: {
           channel: string

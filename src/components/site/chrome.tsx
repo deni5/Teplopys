@@ -49,6 +49,7 @@ export function SiteHeader({ locale = "uk", path = "", home = false }: { locale?
         <a href={at("prices")} className="hover:text-foreground">{t.common.nav.prices}</a>
         <a href={at("business")} className="hover:text-foreground">{t.common.nav.business}</a>
         {locale === "uk" && <Link href="/shop" className="hover:text-foreground">{t.common.nav.shop}</Link>}
+        <Link href={lp(locale, "/contacts")} className="hover:text-foreground">{t.common.nav.contact}</Link>
       </nav>
       <div className="flex items-center gap-1">
         <LanguageSwitcher locale={locale} path={path} />
@@ -73,6 +74,7 @@ export function SiteFooter({ locale = "uk" }: { locale?: Locale }) {
         {locale !== "uk" && <span className="mt-1 block text-xs">{t.common.uahNote}</span>}
       </p>
       <nav aria-label={t.common.offer} className="flex flex-wrap gap-6">
+        <Link href={lp(locale, "/contacts")} className="hover:text-foreground">{t.common.nav.contact}</Link>
         <Link href="/offer" className="hover:text-foreground">{t.common.offer}</Link>
         <Link href="/privacy" className="hover:text-foreground">{t.common.privacy}</Link>
         {locale === "uk" && <Link href="/shop" className="hover:text-foreground">{t.common.nav.shop}</Link>}

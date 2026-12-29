@@ -111,3 +111,27 @@ export async function scheduleNotificationForPayment(provider: string, providerR
   const { data } = await admin.from("payments").select("order_id").eq("provider", provider).eq("provider_ref", providerRef).maybeSingle();
   if (data?.order_id) scheduleOrderNotification(data.order_id, "paid");
 }
+
+/** Повідомлення зі сторінки «Контакти»: текст і контакт потрібні, щоб власник міг відповісти. */
+export function scheduleContactNotification(m: { name: string; contact: string; message: string; locale: string }) {
+  if (!telegramConfigured()) return;
+  after(async () => {
+    try {
+      const base = serverEnv().APP_BASE_URL.replace(/\/$/, "");
+      const text = m.message.length > 1500 ? `${m.message.slice(0, 1500)}...` : m.message;
+      const lines = [
+        "<b>Нове повідомлення з сайту</b>",
+        `Від: ${esc(m.name)}`,
+        `Контакт: ${esc(m.contact)}`,
+        m.locale !== "uk" ? `Мова сайту: ${esc(m.locale)}` : "",
+        "",
+        esc(text),
+        "",
+        `<a href="${base}/admin/messages">Усі повідомлення</a>`,
+      ].filter((l, i, a) => l !== "" || (a[i - 1] ?? "") !== "");
+      await sendToSubscribers(lines.join("\n"));
+    } catch (e) {
+      console.error("contact notification failed", e instanceof Error ? e.message : e);
+    }
+  });
+}

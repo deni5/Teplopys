@@ -167,3 +167,10 @@ ipconfig getifaddr en0        # IP-адреса Mac, наприклад 192.168.
 - Змінні Vercel: `TELEGRAM_BOT_TOKEN` (від @BotFather), `TELEGRAM_WEBHOOK_SECRET` (32-64 латинські літери й цифри; Telegram надсилає його в заголовку `X-Telegram-Bot-Api-Secret-Token`). Обидва лише у Vercel, не в git і не в повідомленнях.
 - Простіший шлях для власників: нік у `TELEGRAM_NOTIFY_USERNAMES` (без @, через кому) → відкрити бота → «Start». Вебхук реєструється автоматично під час старту сервера (`src/instrumentation.ts`).
 - Команда `/stop` у боті вимикає сповіщення для цього чату. Таблиці: `telegram_subscribers`, `telegram_link_codes`.
+
+## Контакти і зворотний звʼязок
+
+- Сторінка `/contacts` (і `/en/contacts`, `/he/contacts` тощо): адреса seito@ukr.net і форма повідомлення.
+- Форма надсилає `POST /api/contact`: перевірка полів, ліміт 5 повідомлень за 10 хвилин з однієї адреси, поле-пастка для ботів.
+- Повідомлення зберігаються в `contact_messages` (читати й змінювати статус може лише адміністратор) і надходять у Telegram усім підписникам бота.
+- Перегляд в адмінці: `/admin/messages`, кнопка «Опрацьовано».
