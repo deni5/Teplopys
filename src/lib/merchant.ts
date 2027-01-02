@@ -7,7 +7,7 @@ export async function myPartner() {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("partners")
-    .select("id, company_name, slug, verification_status, revenue_share_bp, billing_model")
+    .select("id, company_name, slug, verification_status, revenue_share_bp, billing_model, partner_kind, settlement_model, commission_hold_days")
     .maybeSingle();
   return data;
 }

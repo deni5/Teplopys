@@ -37,13 +37,14 @@ async function Overview() {
   const scans = (qr ?? []).reduce((s, q) => s + q.scans_count, 0);
   const commission = (ledger.data ?? []).reduce((s, l) => s + Number(l.amount_minor), 0);
   const orderUrl = `${origin}/order/${partner.slug}`;
+  const refUrl = `${origin}/r/${partner.slug}`;
 
   const stats = [
     { label: "Оплачених замовлень", value: String(paid.length) },
     { label: "У роботі", value: String(inWork) },
     { label: "Відправлено і доставлено", value: String(done) },
     { label: "Сканувань QR", value: String(scans) },
-    ...(isOwner ? [{ label: "Нараховано комісії", value: formatUah(commission) }] : []),
+    ...(isOwner ? [{ label: "Комісія з урахуванням сторнувань", value: formatUah(commission) }] : []),
   ];
 
   return (
@@ -81,7 +82,26 @@ async function Overview() {
         ))}
       </dl>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <section className="rounded-xl border bg-card p-6">
+        <h2 className="font-medium">Реферальне посилання</h2>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Поставте його на сайті, у розсилці чи соцмережах. Покупець, який перейшов за ним, закріплюється за вами на 30 днів, навіть якщо
+          оформить замовлення пізніше. Якщо він перейде за посиланням іншого партнера, зарахується останній перехід.
+        </p>
+        <input
+          readOnly
+          value={refUrl}
+          aria-label="Реферальне посилання"
+          className="mt-4 h-10 w-full max-w-xl rounded-lg border border-input bg-background px-3 font-mono text-sm"
+        />
+        <p className="mt-3 text-sm text-muted-foreground">
+          Щоб бачити, звідки прийшло замовлення, додайте мітки: <code className="font-mono text-xs">{refUrl}?sub=kyiv-shop&amp;c=valentine</code>.
+          Параметр <code className="font-mono text-xs">sub</code> означає магазин або розділ сайту, <code className="font-mono text-xs">c</code> означає кампанію,
+          <code className="font-mono text-xs"> to=/order</code> веде одразу на оформлення. Мітки видно у звіті про комісію.
+        </p>
+      </section>
+
+      <div className="grid gap-4 md:grid-cols-3">
         <Link href="/business/orders" className="group rounded-xl border bg-card p-6 transition-colors hover:border-foreground/30">
           <p className="font-medium">Замовлення</p>
           <p className="mt-1 text-sm text-muted-foreground">Статуси, фото готових листівок і номери ТТН.</p>
@@ -92,6 +112,13 @@ async function Overview() {
           <p className="mt-1 text-sm text-muted-foreground">Коди для каси, вітрини і посилок зі статистикою сканувань.</p>
           <ArrowRight className="mt-4 size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
         </Link>
+        {isOwner && (
+          <Link href="/business/commission" className="group rounded-xl border bg-card p-6 transition-colors hover:border-foreground/30">
+            <p className="font-medium">Комісія</p>
+            <p className="mt-1 text-sm text-muted-foreground">Нарахування за кожним замовленням, суми до виплати і звіт для звірки.</p>
+            <ArrowRight className="mt-4 size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        )}
       </div>
     </div>
   );

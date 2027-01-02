@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { AssignForm } from "@/components/admin/assign-form";
-import { DeliveredForm } from "@/components/admin/small-forms";
+import { CancelOrderForm, DeliveredForm } from "@/components/admin/small-forms";
 import { Badge } from "@/components/ui/badge";
 import { ORDER_STATUS_LABEL, ORDER_STATUS_VARIANT, slaLeft } from "@/lib/status";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -26,7 +26,7 @@ async function OrdersTable() {
     supabase
       .from("orders")
       .select(
-        "id, order_number, status, is_sandbox, sla_deadline_at, total_minor, style_id, calligrapher_id, delivery_city_name, partners(company_name), media_types(title), calligraphy_styles(title)",
+        "id, order_number, status, payment_status, is_sandbox, sla_deadline_at, total_minor, style_id, calligrapher_id, delivery_city_name, partners(company_name), media_types(title), calligraphy_styles(title)",
       )
       .in("status", ACTIVE)
       .eq("has_handwritten", true)
@@ -54,6 +54,7 @@ async function OrdersTable() {
             <th className="px-4 py-3 font-medium">Статус</th>
             <th className="px-4 py-3 font-medium">SLA</th>
             <th className="px-4 py-3 font-medium">Каліграф</th>
+            <th className="px-4 py-3 font-medium"><span className="sr-only">Дії</span></th>
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -97,6 +98,9 @@ async function OrdersTable() {
                       {calligraphers.find((c) => c.id === o.calligrapher_id)?.app_users?.full_name ?? "-"}
                     </span>
                   )}
+                </td>
+                <td className="px-4 py-3">
+                  <CancelOrderForm orderId={o.id} shipped={o.status === "shipped"} paid={o.payment_status === "paid"} />
                 </td>
               </tr>
             );

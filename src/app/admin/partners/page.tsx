@@ -26,7 +26,7 @@ async function List() {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("partners")
-    .select("id, company_name, slug, contact_email, contact_phone, verification_status, revenue_share_bp, terms_accepted_at, created_at")
+    .select("id, company_name, slug, contact_email, contact_phone, verification_status, revenue_share_bp, partner_kind, settlement_model, commission_hold_days, terms_accepted_at, created_at")
     .order("created_at", { ascending: false });
 
   return (
@@ -45,7 +45,10 @@ async function List() {
           {(data ?? []).map((p) => (
             <tr key={p.id}>
               <td className="px-4 py-3">
-                <p className="font-medium">{p.company_name}</p>
+                <Link href={`/admin/partners/${p.id}`} className="font-medium underline-offset-4 hover:underline">
+                  {p.company_name}
+                </Link>
+                {p.partner_kind === "platform" && <span className="ms-2 text-xs text-muted-foreground">платформа</span>}
                 <p className="font-mono text-xs text-muted-foreground">/order/{p.slug}</p>
               </td>
               <td className="px-4 py-3 text-xs">
@@ -53,7 +56,12 @@ async function List() {
                 <br />
                 {p.contact_phone}
               </td>
-              <td className="px-4 py-3 tabular-nums">{p.revenue_share_bp / 100}%</td>
+              <td className="px-4 py-3 tabular-nums">
+                {p.revenue_share_bp / 100}%
+                <span className="block text-xs text-muted-foreground">
+                  модель {p.settlement_model === "we_sell" ? "А" : "Б"}, утримання {p.commission_hold_days} дн.
+                </span>
+              </td>
               <td className="px-4 py-3 text-xs text-muted-foreground">прийнято {fmt(p.terms_accepted_at)}</td>
               <td className="px-4 py-3">
                 <PartnerStatusForm partnerId={p.id} status={p.verification_status} />

@@ -4,6 +4,7 @@ import { getDict } from "@/i18n";
 import { formatDay } from "@/lib/dates";
 import { createInvoice } from "@/lib/payments";
 import { scheduleOrderNotification } from "@/lib/notify/telegram";
+import { resolveAttribution } from "@/lib/referral";
 import { quoteSchedule } from "@/lib/schedule";
 import { clientIp, hashToken, randomToken } from "@/lib/security";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -55,10 +56,15 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Партнер: сторінка партнера або QR мають пріоритет, інакше реферальне посилання за останні 30 днів.
+  const attribution = await resolveAttribution(d.partnerSlug, !!d.qrCode);
+
   const statusToken = randomToken();
   const { data: created, error } = await admin.rpc("checkout_create_order", {
     p: {
-      partner_slug: d.partnerSlug ?? null,
+      partner_slug: attribution.partnerSlug ?? null,
+      partner_sub_id: attribution.sub ?? null,
+      campaign: attribution.campaign ?? null,
       qr_code: d.qrCode ?? null,
       occasion: d.occasion,
       media_code: d.mediaCode,

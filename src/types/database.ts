@@ -415,6 +415,76 @@ export type Database = {
           },
         ]
       }
+      commission_rules: {
+        Row: {
+          base: string
+          channel: string | null
+          comment: string | null
+          created_at: string
+          created_by: string | null
+          fixed_minor: number
+          id: string
+          is_active: boolean
+          max_minor: number | null
+          min_minor: number | null
+          partner_id: string | null
+          percent_bp: number
+          product_kind: string | null
+          valid_from: string
+          valid_to: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          base?: string
+          channel?: string | null
+          comment?: string | null
+          created_at?: string
+          created_by?: string | null
+          fixed_minor?: number
+          id?: string
+          is_active?: boolean
+          max_minor?: number | null
+          min_minor?: number | null
+          partner_id?: string | null
+          percent_bp?: number
+          product_kind?: string | null
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Update: {
+          base?: string
+          channel?: string | null
+          comment?: string | null
+          created_at?: string
+          created_by?: string | null
+          fixed_minor?: number
+          id?: string
+          is_active?: boolean
+          max_minor?: number | null
+          min_minor?: number | null
+          partner_id?: string | null
+          percent_bp?: number
+          product_kind?: string | null
+          valid_from?: string
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_rules_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "app_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_rules_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       consent_texts: {
         Row: {
           body: string
@@ -881,6 +951,13 @@ export type Database = {
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "inventory_movements_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "partner_commission_orders"
+            referencedColumns: ["order_id"]
+          },
         ]
       }
       ledger_entries: {
@@ -938,6 +1015,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ledger_entries_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "partner_commission_orders"
+            referencedColumns: ["order_id"]
           },
           {
             foreignKeyName: "ledger_entries_partner_id_fkey"
@@ -1104,6 +1188,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "partner_commission_orders"
+            referencedColumns: ["order_id"]
+          },
+          {
             foreignKeyName: "order_items_variant_id_fkey"
             columns: ["variant_id"]
             isOneToOne: false
@@ -1156,13 +1247,28 @@ export type Database = {
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "order_status_logs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "partner_commission_orders"
+            referencedColumns: ["order_id"]
+          },
         ]
       }
       orders: {
         Row: {
           calligrapher_id: string | null
           calligrapher_payout_minor: number
+          campaign: string | null
           card_text: string | null
+          commission_available_at: string | null
+          commission_base: string | null
+          commission_base_minor: number | null
+          commission_fixed_minor: number | null
+          commission_rate_bp: number | null
+          commission_rule_id: string | null
+          commission_status: string
           created_at: string
           customer_id: string | null
           customer_photo_path: string | null
@@ -1184,6 +1290,7 @@ export type Database = {
           order_number: number
           partner_commission_minor: number
           partner_id: string | null
+          partner_sub_id: string | null
           payment_status: string
           pii_anonymized_at: string | null
           planned_calligrapher_id: string | null
@@ -1209,7 +1316,15 @@ export type Database = {
         Insert: {
           calligrapher_id?: string | null
           calligrapher_payout_minor?: number
+          campaign?: string | null
           card_text?: string | null
+          commission_available_at?: string | null
+          commission_base?: string | null
+          commission_base_minor?: number | null
+          commission_fixed_minor?: number | null
+          commission_rate_bp?: number | null
+          commission_rule_id?: string | null
+          commission_status?: string
           created_at?: string
           customer_id?: string | null
           customer_photo_path?: string | null
@@ -1231,6 +1346,7 @@ export type Database = {
           order_number?: never
           partner_commission_minor?: number
           partner_id?: string | null
+          partner_sub_id?: string | null
           payment_status?: string
           pii_anonymized_at?: string | null
           planned_calligrapher_id?: string | null
@@ -1255,7 +1371,15 @@ export type Database = {
         Update: {
           calligrapher_id?: string | null
           calligrapher_payout_minor?: number
+          campaign?: string | null
           card_text?: string | null
+          commission_available_at?: string | null
+          commission_base?: string | null
+          commission_base_minor?: number | null
+          commission_fixed_minor?: number | null
+          commission_rate_bp?: number | null
+          commission_rule_id?: string | null
+          commission_status?: string
           created_at?: string
           customer_id?: string | null
           customer_photo_path?: string | null
@@ -1277,6 +1401,7 @@ export type Database = {
           order_number?: never
           partner_commission_minor?: number
           partner_id?: string | null
+          partner_sub_id?: string | null
           payment_status?: string
           pii_anonymized_at?: string | null
           planned_calligrapher_id?: string | null
@@ -1304,6 +1429,13 @@ export type Database = {
             columns: ["calligrapher_id"]
             isOneToOne: false
             referencedRelation: "calligraphers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_commission_rule_id_fkey"
+            columns: ["commission_rule_id"]
+            isOneToOne: false
+            referencedRelation: "commission_rules"
             referencedColumns: ["id"]
           },
           {
@@ -1447,6 +1579,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "outbound_webhooks_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "partner_commission_orders"
+            referencedColumns: ["order_id"]
+          },
+          {
             foreignKeyName: "outbound_webhooks_partner_id_fkey"
             columns: ["partner_id"]
             isOneToOne: false
@@ -1545,14 +1684,20 @@ export type Database = {
       partners: {
         Row: {
           billing_model: string
+          commission_hold_days: number
           company_name: string
           contact_email: string
           contact_phone: string
+          contract_date: string | null
+          contract_number: string | null
           created_at: string
           edrpou_or_ipn: string | null
           iban: string | null
           id: string
+          legal_form: string | null
+          partner_kind: string
           revenue_share_bp: number
+          settlement_model: string
           slug: string
           terms_accepted_at: string
           terms_accepted_ip: unknown
@@ -1560,18 +1705,25 @@ export type Database = {
           verification_status: string
           webhook_url: string | null
           widget_config: NonNullable<Json>
+          widget_domains: string[]
         }
         ComputedFields: never
         Insert: {
           billing_model?: string
+          commission_hold_days?: number
           company_name: string
           contact_email: string
           contact_phone: string
+          contract_date?: string | null
+          contract_number?: string | null
           created_at?: string
           edrpou_or_ipn?: string | null
           iban?: string | null
           id?: string
+          legal_form?: string | null
+          partner_kind?: string
           revenue_share_bp?: number
+          settlement_model?: string
           slug: string
           terms_accepted_at: string
           terms_accepted_ip?: unknown
@@ -1579,17 +1731,24 @@ export type Database = {
           verification_status?: string
           webhook_url?: string | null
           widget_config?: NonNullable<Json>
+          widget_domains?: string[]
         }
         Update: {
           billing_model?: string
+          commission_hold_days?: number
           company_name?: string
           contact_email?: string
           contact_phone?: string
+          contract_date?: string | null
+          contract_number?: string | null
           created_at?: string
           edrpou_or_ipn?: string | null
           iban?: string | null
           id?: string
+          legal_form?: string | null
+          partner_kind?: string
           revenue_share_bp?: number
+          settlement_model?: string
           slug?: string
           terms_accepted_at?: string
           terms_accepted_ip?: unknown
@@ -1597,6 +1756,7 @@ export type Database = {
           verification_status?: string
           webhook_url?: string | null
           widget_config?: NonNullable<Json>
+          widget_domains?: string[]
         }
         Relationships: []
       }
@@ -1654,6 +1814,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "partner_commission_orders"
+            referencedColumns: ["order_id"]
           },
         ]
       }
@@ -1758,6 +1925,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_bridge_tokens_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "partner_commission_orders"
+            referencedColumns: ["order_id"]
           },
         ]
       }
@@ -2046,6 +2220,13 @@ export type Database = {
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "shipments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "partner_commission_orders"
+            referencedColumns: ["order_id"]
+          },
         ]
       }
       stock_movements: {
@@ -2096,6 +2277,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "orders"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "partner_commission_orders"
+            referencedColumns: ["order_id"]
           },
           {
             foreignKeyName: "stock_movements_variant_id_fkey"
@@ -2278,6 +2466,87 @@ export type Database = {
           },
         ]
       }
+      partner_commission_orders: {
+        Row: {
+          campaign: string | null
+          commission_available_at: string | null
+          commission_base: string | null
+          commission_base_minor: number | null
+          commission_fixed_minor: number | null
+          commission_rate_bp: number | null
+          commission_state: string | null
+          created_at: string | null
+          delivered_at: string | null
+          external_order_id: string | null
+          has_handwritten: boolean | null
+          is_sandbox: boolean | null
+          order_id: string | null
+          order_number: number | null
+          partner_commission_minor: number | null
+          partner_id: string | null
+          partner_sub_id: string | null
+          payment_status: string | null
+          source_channel: string | null
+          status: string | null
+          total_minor: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          campaign?: string | null
+          commission_available_at?: string | null
+          commission_base?: string | null
+          commission_base_minor?: number | null
+          commission_fixed_minor?: number | null
+          commission_rate_bp?: number | null
+          commission_state?: never
+          created_at?: string | null
+          delivered_at?: string | null
+          external_order_id?: string | null
+          has_handwritten?: boolean | null
+          is_sandbox?: boolean | null
+          order_id?: string | null
+          order_number?: number | null
+          partner_commission_minor?: number | null
+          partner_id?: string | null
+          partner_sub_id?: string | null
+          payment_status?: string | null
+          source_channel?: string | null
+          status?: string | null
+          total_minor?: number | null
+        }
+        Update: {
+          campaign?: string | null
+          commission_available_at?: string | null
+          commission_base?: string | null
+          commission_base_minor?: number | null
+          commission_fixed_minor?: number | null
+          commission_rate_bp?: number | null
+          commission_state?: never
+          created_at?: string | null
+          delivered_at?: string | null
+          external_order_id?: string | null
+          has_handwritten?: boolean | null
+          is_sandbox?: boolean | null
+          order_id?: string | null
+          order_number?: number | null
+          partner_commission_minor?: number | null
+          partner_id?: string | null
+          partner_sub_id?: string | null
+          payment_status?: string | null
+          source_channel?: string | null
+          status?: string | null
+          total_minor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stock_levels: {
         Row: {
           available: number | null
@@ -2305,6 +2574,7 @@ export type Database = {
       }
     }
     Functions: {
+      admin_add_commission_rule: { Args: { p: Json }; Returns: string }
       admin_add_inventory: {
         Args: {
           p_calligrapher_id: string
@@ -2316,6 +2586,14 @@ export type Database = {
       admin_assign_order: {
         Args: { p_calligrapher_id: string; p_order_id: string }
         Returns: string
+      }
+      admin_cancel_order: {
+        Args: { p_order_id: string; p_reason: string; p_refund: boolean }
+        Returns: string
+      }
+      admin_disable_commission_rule: {
+        Args: { p_rule_id: string }
+        Returns: undefined
       }
       admin_mark_delivered: { Args: { p_order_id: string }; Returns: string }
       admin_qa_decision: {
@@ -2344,6 +2622,10 @@ export type Database = {
         Returns: string
       }
       admin_shop_dispatch: { Args: { p_order_id: string }; Returns: string }
+      admin_update_partner_terms: {
+        Args: { p: Json; p_partner_id: string }
+        Returns: undefined
+      }
       admin_update_variant: {
         Args: {
           p_is_active: boolean

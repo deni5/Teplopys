@@ -207,3 +207,24 @@ export async function setCalligrapherSchedule(_prev: ActionResult | null, formDa
   revalidatePath("/admin/calligraphers");
   return { ok: true, message: "Графік збережено" };
 }
+
+const CANCEL_RESULT: Record<string, string> = {
+  cancelled: "Замовлення скасовано",
+  refunded: "Повернення зафіксовано",
+  already_cancelled: "Замовлення вже скасоване",
+  already_refunded: "Повернення вже зафіксоване",
+};
+
+/** Скасування або повернення: облік коштів і сторнування комісії партнера виконує функція бази. */
+export async function cancelOrder(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const orderId = String(formData.get("orderId") ?? "");
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 300);
+  const refund = formData.get("refund") === "on";
+  if (!reason) return { ok: false, message: "Вкажіть причину" };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("admin_cancel_order", { p_order_id: orderId, p_reason: reason, p_refund: refund });
+  if (error) return { ok: false, message: error.message };
+  revalidatePath("/admin");
+  revalidatePath("/admin/partners", "layout");
+  return { ok: true, message: CANCEL_RESULT[data ?? ""] ?? "Готово" };
+}
